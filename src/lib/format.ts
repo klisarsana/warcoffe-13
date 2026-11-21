@@ -85,6 +85,159 @@ export function getLocalDateKey(refDate: Date = new Date()): string {
 }
 
 /**
+ * Mendapatkan YYYY-MM-DD lokal dari nilai tanggal tersimpan.
+ * Timestamp ISO (UTC) dikonversi ke zona waktu lokal agar transaksi dini hari
+ * tidak masuk ke tanggal sebelumnya. Nilai tanggal murni dikembalikan apa adanya.
+ */
+export function getRecordDateKey(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? value.slice(0, 10) : getLocalDateKey(d);
+}
+
+export type PeriodMode = "month" | "week" | "day" | "range";
+
+export type PeriodFilterValue = {
+  mode: PeriodMode;
+  monthKey: string; // YYYY-MM
+  dayKey: string; // YYYY-MM-DD, tanggal acuan mode hari & minggu
+  rangeStart: string; // YYYY-MM-DD
+  rangeEnd: string; // YYYY-MM-DD
+};
+
+export type DateRange = { start: string; end: string };
+
+/**
+ * Nilai awal filter periode: bulan berjalan dengan tanggal hari ini.
+ */
+export function createDefaultPeriod(refDate: Date = new Date()): PeriodFilterValue {
+  const today = getLocalDateKey(refDate);
+  return {
+    mode: "month",
+    monthKey: getCurrentMonthKey(refDate),
+    dayKey: today,
+    rangeStart: today,
+    rangeEnd: today,
+  };
+}
+
+/**
+ * Format Rupiah ringkas untuk sumbu grafik (contoh: Rp200 rb, Rp1,5 jt)
+ */
+export function formatCompactIDR(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+  const short = (value: number) =>
+    new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(value);
+  // Spasi tidak terputus agar label sumbu tetap satu baris.
+  if (abs >= 1_000_000) return `${sign}Rp${short(abs / 1_000_000)} jt`;
+  if (abs >= 1_000) return `${sign}Rp${short(abs / 1_000)} rb`;
+  return `${sign}Rp${short(abs)}`;
+}
+
+export function parseDateKey(dateKey: string): Date {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/**
+ * Batas awal & akhir periode (inklusif). Minggu dihitung Senin sampai Minggu.
+ * Rentang yang terbalik otomatis diurutkan.
+ */
+export function getPeriodRange(period: PeriodFilterValue): DateRange {
+  switch (period.mode) {
+    case "day":
+      return { start: period.dayKey, end: period.dayKey };
+    case "week": {
+      const anchor = parseDateKey(period.dayKey);
+      const daysFromMonday = (anchor.getDay() + 6) % 7;
+      const monday = new Date(
+        anchor.getFullYear(),
+        anchor.getMonth(),
+        anchor.getDate() - daysFromMonday
+      );
+      const sunday = new Date(
+        monday.getFullYear(),
+        monday.getMonth(),
+        monday.getDate() + 6
+      );
+      return { start: getLocalDateKey(monday), end: getLocalDateKey(sunday) };
+    }
+    case "range":
+      return period.rangeStart <= period.rangeEnd
+        ? { start: period.rangeStart, end: period.rangeEnd }
+        : { start: period.rangeEnd, end: period.rangeStart };
+    case "month":
+    default: {
+      const [year, month] = period.monthKey.split("-").map(Number);
+      return {
+        start: `${period.monthKey}-01`,
+        end: getLocalDateKey(new Date(year, month, 0)),
+      };
+    }
+  }
+}
+
+/**
+ * Cek apakah YYYY-MM-DD berada di dalam periode yang dipilih
+ */
+export function isDateInPeriod(dateKey: string, period: PeriodFilterValue): boolean {
+  const { start, end } = getPeriodRange(period);
+  return dateKey >= start && dateKey <= end;
+}
+
+/**
+ * Label periode (contoh: "November 2026", "16–22 November 2026", "21 November 2026")
+ */
+export function formatPeriodID(period: PeriodFilterValue): string {
+  if (period.mode === "month") return formatMonthKeyID(period.monthKey);
+
+  const { start, end } = getPeriodRange(period);
+  const full = (key: string) =>
+    new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(parseDateKey(key));
+
+  if (start === end) return full(start);
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return `${Number(start.slice(8))}–${full(end)}`;
+  }
+  if (start.slice(0, 4) === end.slice(0, 4)) {
+    const dayMonth = new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+    }).format(parseDateKey(start));
+    return `${dayMonth} – ${full(end)}`;
+  }
+  return `${full(start)} – ${full(end)}`;
+}
+
+/**
+ * Sebutan periode untuk label rekap
+ */
+export function getPeriodNoun(period: PeriodFilterValue): string {
+  const nouns: Record<PeriodMode, string> = {
+    month: "Bulanan",
+    week: "Mingguan",
+    day: "Harian",
+    range: "Periode",
+  };
+  return nouns[period.mode];
+}
+
+/**
+ * Kunci periode untuk nama file & baris rekap CSV
+ */
+export function getPeriodKey(period: PeriodFilterValue): string {
+  if (period.mode === "month") return period.monthKey;
+  if (period.mode === "day") return period.dayKey;
+  const { start, end } = getPeriodRange(period);
+  return `${start}_sd_${end}`;
+}
+
+/**
  * Menghasilkan daftar opsi varian yang sah untuk sebuah item menu.
  * Mematuhi aturan: jangan menebak varian panas/dingin bila temperature_mode === "UNSPECIFIED".
  */

@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Search,
-  Calendar,
   Eye,
   Pencil,
   Trash2,
@@ -26,10 +25,14 @@ import { EXPENSE_CATEGORIES } from "@/lib/menu-seed-data";
 import {
   formatDateID,
   formatDateTimeID,
+  createDefaultPeriod,
   formatIDR,
-  formatMonthKeyID,
-  getCurrentMonthKey,
+  formatPeriodID,
+  getRecordDateKey,
+  isDateInPeriod,
+  PeriodFilterValue,
 } from "@/lib/format";
+import { PeriodFilter } from "@/components/ui/period-filter";
 
 type UnifiedRecord =
   | {
@@ -68,7 +71,7 @@ export default function TransactionsPage() {
     deleteExpense,
   } = useWarcoffe();
 
-  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey());
+  const [period, setPeriod] = useState<PeriodFilterValue>(() => createDefaultPeriod());
   const [filterType, setFilterType] = useState<"ALL" | "INCOME_SALE" | "EXPENSE">("ALL");
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -122,7 +125,7 @@ export default function TransactionsPage() {
       return {
         kind: "INCOME_SALE",
         id: tx.id,
-        dateKey: tx.transaction_date.slice(0, 10),
+        dateKey: getRecordDateKey(tx.transaction_date),
         timestamp: tx.transaction_date,
         title: `${tx.transaction_number} — ${itemSummary || "Penjualan POS"}`,
         categoryLabel: uniqueCats || "Penjualan Menu",
@@ -153,7 +156,7 @@ export default function TransactionsPage() {
 
   const filteredRecords = useMemo(() => {
     return unifiedRecords.filter((rec) => {
-      if (selectedMonth && rec.dateKey.slice(0, 7) !== selectedMonth) {
+      if (!isDateInPeriod(rec.dateKey, period)) {
         return false;
       }
       if (filterType !== "ALL" && rec.kind !== filterType) {
@@ -173,7 +176,7 @@ export default function TransactionsPage() {
       }
       return true;
     });
-  }, [unifiedRecords, selectedMonth, filterType, filterCategory, searchQuery]);
+  }, [unifiedRecords, period, filterType, filterCategory, searchQuery]);
 
   const periodTotals = useMemo(() => {
     let income = 0;
@@ -295,7 +298,7 @@ export default function TransactionsPage() {
             Riwayat Transaksi (Pemasukan & Pengeluaran)
           </h1>
           <p className="text-sm text-espresso-600">
-            Filter per bulan, kategori, dan jenis transaksi. Perubahan atau penghapusan langsung memperbarui Dashboard dan Laporan Bulanan.
+            Filter per bulan, minggu, hari, atau rentang tanggal, kategori, dan jenis transaksi. Perubahan atau penghapusan langsung memperbarui Dashboard dan Laporan Bulanan.
           </p>
         </div>
 
@@ -342,20 +345,12 @@ export default function TransactionsPage() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
+      <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="sm:col-span-2 lg:col-span-3">
           <label className="block text-[11px] font-semibold text-espresso-700 mb-1">
-            Periode Bulan
+            Periode
           </label>
-          <div className="flex items-center gap-2 border border-espresso-200 rounded-xl px-3 py-2">
-            <Calendar className="w-4 h-4 text-caramel-600 shrink-0" />
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="text-xs font-semibold text-espresso-900 w-full focus:outline-none bg-transparent"
-            />
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} className="w-fit" />
         </div>
 
         <div>
@@ -393,7 +388,7 @@ export default function TransactionsPage() {
           </select>
         </div>
 
-        <div>
+        <div className="sm:col-span-2 lg:col-span-1">
           <label className="block text-[11px] font-semibold text-espresso-700 mb-1">
             Cari Nomor Struk / Item / Deskripsi
           </label>
@@ -447,10 +442,10 @@ export default function TransactionsPage() {
         <div className="bg-white rounded-2xl p-12 text-center border border-espresso-200/80 shadow-sm">
           <ReceiptText className="w-10 h-10 text-espresso-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-espresso-900">
-            Tidak Ada Data Transaksi pada Periode {formatMonthKeyID(selectedMonth)}
+            Tidak Ada Data Transaksi pada Periode {formatPeriodID(period)}
           </h3>
           <p className="text-xs text-espresso-600 max-w-md mx-auto mt-1">
-            Belum ada catatan pemasukan maupun pengeluaran yang cocok dengan filter bulan atau kata kunci yang Anda pilih.
+            Belum ada catatan pemasukan maupun pengeluaran yang cocok dengan filter periode atau kata kunci yang Anda pilih.
           </p>
         </div>
       ) : (
