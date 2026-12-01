@@ -252,6 +252,7 @@ export interface AIChatMessage {
   metadata?: {
     endpoint?: string;
     service_status?: string;
+    period_month?: string;
   };
 }
 
@@ -265,6 +266,7 @@ export interface AIChatRequestPayload {
     transaction_count: number;
     top_selling_items: Array<{ name: string; qty: number; revenue: number }>;
     low_stock_items: Array<{ name: string; current_stock: number; min_threshold: number }>;
+    period_status?: "IN_PROGRESS" | "COMPLETED";
   };
 }
 

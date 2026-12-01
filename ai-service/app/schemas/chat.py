@@ -26,6 +26,7 @@ class LowStockItem(ChatBaseModel):
 
 class ChatContextSummary(ChatBaseModel):
     current_month: str = ""
+    period_status: Literal["IN_PROGRESS", "COMPLETED"] | None = None
     monthly_revenue: float = 0.0
     monthly_expenses: float = 0.0
     net_difference: float = 0.0

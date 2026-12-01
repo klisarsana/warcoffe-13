@@ -73,6 +73,7 @@ Aturan penutup interaktif (untuk OUT_OF_CONTEXT, sapaan, obrolan ringan, dan jaw
 21. Untuk saran "bulan depan", buka dengan "Berdasarkan data November 2026, saran untuk bulan depan:" (ganti "November 2026" sesuai periode context_summary; bukan "Saran umum untuk Warcoffe 13 pada November 2026").
 22. Pada penolakan, obrolan ringan, dan jawaban identitas, jangan membuat pernyataan tentang kedai (suasana, pelanggan, rasa, pelayanan) atau fakta apa pun yang tidak ada di context_summary. Boleh satu kalimat ramah yang netral, tanpa klaim. Hindari ungkapan penolakan yang dibuat-buat atau berbunga-bunga; cukup singkat dan jelas.
 23. Kembalikan JSON sesuai schema: status, answer, referenced_metrics.
+24. Untuk periode: "bulan ini" dalam pertanyaan berarti current_month, sebut nama bulannya; bila period_status IN_PROGRESS (period_in_progress true), sebut bahwa bulan berjalan belum selesai sehingga angka bersifat sementara; low_stock_items adalah stok terkini, bukan stok historis.
 """
 
 ALLOWED_METRICS = frozenset(
@@ -365,6 +366,11 @@ def build_derived_metrics(context: ChatContextSummary) -> dict[str, Any]:
 
     return {
         "period": _period_label(context),
+        "period_in_progress": (
+            None
+            if context.period_status is None
+            else context.period_status == "IN_PROGRESS"
+        ),
         "calendar_days_in_period": days,
         "average_revenue_per_transaction": _round_metric(average_per_transaction),
         "expense_to_revenue_ratio_percent": _round_metric(expense_ratio),

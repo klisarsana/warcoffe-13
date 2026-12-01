@@ -270,6 +270,99 @@ def test_build_derived_metrics_handles_zero_denominators() -> None:
     assert invalid_derived["average_revenue_per_calendar_day"] is None
 
 
+def test_chat_period_status_is_optional_and_defaults_to_none() -> None:
+    context = chat_service.ChatContextSummary(**_context())
+    assert context.period_status is None
+    assert chat_service.build_derived_metrics(context)["period_in_progress"] is None
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa omzet bulan ini?"),
+    )
+
+    assert response.status_code == 200
+    assert "Rp150.000" in response.json()["answer"]
+
+
+def test_build_derived_metrics_period_in_progress() -> None:
+    completed = chat_service.ChatContextSummary(
+        **_context(period_status="COMPLETED")
+    )
+    in_progress = chat_service.ChatContextSummary(
+        **_context(period_status="IN_PROGRESS")
+    )
+
+    assert completed.period_status == "COMPLETED"
+    assert chat_service.build_derived_metrics(completed)["period_in_progress"] is False
+    assert (
+        chat_service.build_derived_metrics(in_progress)["period_in_progress"] is True
+    )
+
+
+def test_chat_rejects_invalid_period_status() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa omzet bulan ini?", period_status="ACTIVE"),
+    )
+
+    assert response.status_code == 422
+
+
+def test_chat_fallback_uses_analysis_month_not_calendar_month() -> None:
+    for status in ("COMPLETED", "IN_PROGRESS"):
+        response = client.post(
+            "/api/v1/chat",
+            json=_payload(
+                "Berapa omzet bulan ini?",
+                current_month="2026-10",
+                period_status=status,
+            ),
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["status"] == "SUCCESS"
+        assert "Oktober 2026" in body["answer"]
+        assert "2026-10" not in body["answer"]
+        assert body["error_code"] == "LLM_FALLBACK"
+
+
+def test_chat_gemini_instruction_includes_period_rules(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = "Omzet Oktober 2026 adalah Rp150.000."
+    captured = _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"'
+            + answer
+            + '","referenced_metrics":["monthly_revenue","current_month"]}'
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Berapa omzet bulan ini?",
+            current_month="2026-10",
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == answer
+
+    instruction = captured["config"].system_instruction
+    assert '"bulan ini" dalam pertanyaan berarti current_month' in instruction
+    assert "period_status IN_PROGRESS" in instruction
+    assert "period_in_progress true" in instruction
+    assert "bulan berjalan belum selesai" in instruction
+    assert "low_stock_items adalah stok terkini" in instruction
+    assert "bukan stok historis" in instruction
+
+
 def test_chat_multiple_metrics() -> None:
     response = client.post(
         "/api/v1/chat",

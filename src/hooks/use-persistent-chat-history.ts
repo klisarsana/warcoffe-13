@@ -49,6 +49,9 @@ function sanitizeMessage(value: unknown): AIChatMessage | null {
     if (typeof value.metadata.service_status === "string") {
       metadata.service_status = value.metadata.service_status;
     }
+    if (typeof value.metadata.period_month === "string") {
+      metadata.period_month = value.metadata.period_month;
+    }
     if (Object.keys(metadata).length > 0) {
       message.metadata = metadata;
     }
