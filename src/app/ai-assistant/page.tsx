@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Bot,
@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useWarcoffe } from "@/context/warcoffe-context";
+import { usePersistentChatHistory } from "@/hooks/use-persistent-chat-history";
 import {
   AIChatMessage,
   AITransactionDraftResponse,
@@ -60,9 +61,20 @@ export default function AIAssistantPage() {
   );
 
   // Chat state
-  const [messages, setMessages] = useState<AIChatMessage[]>([]);
+  const { messages, setMessages, clearMessages, hydrated } =
+    usePersistentChatHistory();
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [chatInput, setChatInput] = useState<string>("");
   const [isChatLoading, setIsChatLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (activeTab !== "CHAT" || messages.length === 0) return;
+
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    container.scrollTop = container.scrollHeight;
+  }, [activeTab, messages, isChatLoading, hydrated]);
 
   // Text-to-Transaction Draft state
   const [rawDraftText, setRawDraftText] = useState<string>("");
@@ -486,7 +498,7 @@ export default function AIAssistantPage() {
             {messages.length > 0 && (
               <button
                 type="button"
-                onClick={() => setMessages([])}
+                onClick={clearMessages}
                 className="text-xs text-espresso-600 hover:text-espresso-900 font-semibold"
               >
                 Bersihkan Percakapan
@@ -495,7 +507,10 @@ export default function AIAssistantPage() {
           </div>
 
           {/* Messages / Empty Conversation State */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div
+            ref={messagesContainerRef}
+            className="flex-1 overflow-y-auto p-4 space-y-4"
+          >
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto px-4">
                 <div className="w-12 h-12 rounded-2xl bg-cream-100 border border-espresso-200 flex items-center justify-center mb-3">
