@@ -24,6 +24,24 @@ class LowStockItem(ChatBaseModel):
     min_threshold: int = 0
 
 
+class MonthlyHistoryItem(ChatBaseModel):
+    month: str
+    monthly_revenue: float = 0.0
+    monthly_expenses: float = 0.0
+    net_difference: float = 0.0
+    transaction_count: int = 0
+    top_selling_items: list[TopSellingItem] = Field(default_factory=list)
+
+
+def _is_valid_month_key(value: str) -> bool:
+    if len(value) != 7 or value[4] != "-":
+        return False
+    year, month = value[:4], value[5:]
+    if not year.isdigit() or not month.isdigit():
+        return False
+    return 1 <= int(month) <= 12
+
+
 class ChatContextSummary(ChatBaseModel):
     current_month: str = ""
     period_status: Literal["IN_PROGRESS", "COMPLETED"] | None = None
@@ -33,6 +51,24 @@ class ChatContextSummary(ChatBaseModel):
     transaction_count: int = 0
     top_selling_items: list[TopSellingItem] = Field(default_factory=list)
     low_stock_items: list[LowStockItem] = Field(default_factory=list)
+    monthly_history: list[MonthlyHistoryItem] = Field(default_factory=list)
+
+    @field_validator("monthly_history")
+    @classmethod
+    def _normalize_monthly_history(
+        cls, items: list[MonthlyHistoryItem]
+    ) -> list[MonthlyHistoryItem]:
+        valid_items = [
+            item for item in items if _is_valid_month_key(item.month)
+        ]
+        valid_items.sort(key=lambda item: item.month)
+        normalized = [
+            item.model_copy(
+                update={"top_selling_items": item.top_selling_items[:3]}
+            )
+            for item in valid_items
+        ]
+        return normalized[-12:]
 
 
 class ChatRequest(ChatBaseModel):

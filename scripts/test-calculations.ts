@@ -23,6 +23,7 @@ import {
   validateExpenseInput,
   validateSaleTransactionInput,
 } from "../src/lib/calculations";
+import { buildMonthlyHistory } from "../src/lib/ai-monthly-history";
 import { formatIDR, getMenuVariantOptions } from "../src/lib/format";
 import {
   isProtectedRoute,
@@ -334,6 +335,245 @@ function runTests() {
   assert.ok(expiredMsg.includes("Sesi login Anda telah berakhir"));
 
   console.log("✔ [LULUS] Uji 6: Alur Autentikasi Owner-Only, Proteksi Rute, & Penanganan Kredensial/Sesi");
+
+  // 7. Test AI Monthly History (maksimal 12 bulan, bulan kosong, konsistensi laporan)
+  const makeAiHistoryTransaction = (
+    id: string,
+    dateKey: string,
+    items: Array<{
+      id: string;
+      name: string;
+      qty: number;
+      unitPrice: number;
+    }>
+  ): SalesTransaction => {
+    const total = items.reduce(
+      (sum, item) => sum + item.qty * item.unitPrice,
+      0
+    );
+    return {
+      id,
+      transaction_number: `WC13-${dateKey.replace(/-/g, "")}-${id}`,
+      transaction_date: `${dateKey}T12:00:00.000Z`,
+      subtotal_amount: total,
+      total_amount: total,
+      payment_method: "TUNAI",
+      amount_paid: total,
+      change_amount: 0,
+      customer_note: "",
+      source: "POS_MANUAL",
+      is_demo: false,
+      created_at: `${dateKey}T12:00:00.000Z`,
+      updated_at: `${dateKey}T12:00:00.000Z`,
+      items: items.map((item) => ({
+        id: item.id,
+        transaction_id: id,
+        menu_item_id: item.name.toLowerCase().replace(/\s+/g, "-"),
+        menu_name_snapshot: item.name,
+        category_name_snapshot: "Minuman Racikan / Sachet",
+        variant_label: "Panas",
+        unit_price: item.unitPrice,
+        quantity: item.qty,
+        line_total: item.unitPrice * item.qty,
+      })),
+    };
+  };
+
+  const makeAiHistoryExpense = (
+    id: string,
+    dateKey: string,
+    amount: number
+  ): ExpenseRecord => ({
+    id,
+    expense_date: dateKey,
+    description: "Uji riwayat bulanan AI",
+    category: "Bahan Baku & Kemasan",
+    amount,
+    note: "",
+    source: "MANUAL",
+    is_demo: false,
+    created_at: `${dateKey}T08:00:00.000Z`,
+    updated_at: `${dateKey}T08:00:00.000Z`,
+  });
+
+  const aiHistoryMonths = [
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11",
+  ];
+  const aiHistoryTransactions: SalesTransaction[] = [];
+  const aiHistoryExpenses: ExpenseRecord[] = [];
+
+  aiHistoryMonths.forEach((month, index) => {
+    if (month === "2026-02") return; // bulan kosong di tengah rentang
+
+    const items =
+      month === "2026-11"
+        ? [
+            { id: "item-a", name: "Menu A", qty: 5, unitPrice: 1000 },
+            { id: "item-b", name: "Menu B", qty: 4, unitPrice: 1000 },
+            { id: "item-c", name: "Menu C", qty: 3, unitPrice: 1000 },
+            { id: "item-d", name: "Menu D", qty: 1, unitPrice: 1000 },
+          ]
+        : [
+            {
+              id: "item-main",
+              name: `Menu ${month}`,
+              qty: 1,
+              unitPrice: 10000 + index * 1000,
+            },
+          ];
+
+    aiHistoryTransactions.push(
+      makeAiHistoryTransaction(`tx-ai-${month}`, `${month}-15`, items)
+    );
+    aiHistoryExpenses.push(
+      makeAiHistoryExpense(
+        `exp-ai-${month}`,
+        `${month}-20`,
+        2000 + index * 100
+      )
+    );
+  });
+
+  // Data setelah endMonth harus diabaikan.
+  aiHistoryTransactions.push(
+    makeAiHistoryTransaction("tx-ai-future", "2026-12-10", [
+      { id: "item-future", name: "Menu Future", qty: 1, unitPrice: 999999 },
+    ])
+  );
+  aiHistoryExpenses.push(
+    makeAiHistoryExpense("exp-ai-future", "2026-12-10", 888888)
+  );
+
+  const aiHistory = buildMonthlyHistory({
+    transactions: aiHistoryTransactions,
+    expenses: aiHistoryExpenses,
+    endMonth: "2026-11",
+    maxMonths: 12,
+  });
+
+  assert.equal(aiHistory.length, 12, "Riwayat AI maksimal 12 bulan");
+  assert.deepEqual(
+    aiHistory.map((entry) => entry.month),
+    aiHistoryMonths.slice(1),
+    "Riwayat AI harus urut naik dan dibatasi 12 bulan terakhir"
+  );
+  assert.equal(
+    aiHistory.some((entry) => entry.month === "2026-12"),
+    false,
+    "Data setelah endMonth tidak boleh masuk riwayat"
+  );
+  assert.equal(
+    aiHistory[aiHistory.length - 1].month,
+    "2026-11",
+    "Entri terakhir harus bulan analisis"
+  );
+
+  const februaryEntry = aiHistory.find((entry) => entry.month === "2026-02");
+  assert.ok(februaryEntry, "Bulan kosong di tengah harus tetap disertakan");
+  assert.equal(februaryEntry.monthly_revenue, 0);
+  assert.equal(februaryEntry.monthly_expenses, 0);
+  assert.equal(februaryEntry.net_difference, 0);
+  assert.equal(februaryEntry.transaction_count, 0);
+  assert.equal(februaryEntry.top_selling_items.length, 0);
+
+  const novemberEntry = aiHistory.find((entry) => entry.month === "2026-11");
+  assert.ok(novemberEntry, "Entri November 2026 harus ada");
+  assert.equal(
+    novemberEntry.top_selling_items.length,
+    3,
+    "Menu terlaris per bulan maksimal 3 item"
+  );
+  assert.deepEqual(
+    novemberEntry.top_selling_items.map((item) => item.name),
+    ["Menu A", "Menu B", "Menu C"],
+    "Menu terlaris harus urut qty lalu revenue"
+  );
+
+  for (const entry of aiHistory) {
+    const comparison = calculateMonthlySummary({
+      transactions: aiHistoryTransactions,
+      expenses: aiHistoryExpenses,
+      monthKey: entry.month,
+    });
+    assert.equal(
+      entry.monthly_revenue,
+      comparison.monthly_revenue,
+      `Omzet ${entry.month} harus sama dengan calculateMonthlySummary`
+    );
+    assert.equal(
+      entry.monthly_expenses,
+      comparison.monthly_expenses,
+      `Pengeluaran ${entry.month} harus sama dengan calculateMonthlySummary`
+    );
+    assert.equal(
+      entry.net_difference,
+      comparison.net_difference,
+      `Selisih kas ${entry.month} harus sama dengan calculateMonthlySummary`
+    );
+    assert.equal(
+      entry.transaction_count,
+      comparison.monthly_transaction_count,
+      `Jumlah transaksi ${entry.month} harus sama dengan calculateMonthlySummary`
+    );
+    assert.deepEqual(
+      entry.top_selling_items,
+      comparison.top_selling_menus.slice(0, 3).map((menu) => ({
+        name: menu.menu_name,
+        qty: menu.total_quantity_sold,
+        revenue: menu.total_revenue,
+      })),
+      `Menu terlaris ${entry.month} harus sama dengan calculateMonthlySummary`
+    );
+  }
+
+  const futureOnlyHistory = buildMonthlyHistory({
+    transactions: [
+      makeAiHistoryTransaction("tx-only-future", "2026-12-01", [
+        { id: "item-only-future", name: "Menu Desember", qty: 1, unitPrice: 5000 },
+      ]),
+    ],
+    expenses: [],
+    endMonth: "2026-11",
+  });
+  assert.deepEqual(
+    futureOnlyHistory,
+    [],
+    "Tanpa data sampai endMonth, riwayat AI harus kosong"
+  );
+
+  const shortHistory = buildMonthlyHistory({
+    transactions: [
+      makeAiHistoryTransaction("tx-short-sep", "2026-09-10", [
+        { id: "item-sep", name: "Menu September", qty: 1, unitPrice: 7000 },
+      ]),
+      makeAiHistoryTransaction("tx-short-nov", "2026-11-10", [
+        { id: "item-nov", name: "Menu November", qty: 1, unitPrice: 9000 },
+      ]),
+    ],
+    expenses: [],
+    endMonth: "2026-11",
+  });
+  assert.deepEqual(
+    shortHistory.map((entry) => entry.month),
+    ["2026-09", "2026-10", "2026-11"],
+    "Rentang harus mulai dari bulan data paling awal dan mengisi bulan kosong"
+  );
+  assert.equal(shortHistory[1].monthly_revenue, 0);
+  assert.equal(shortHistory[1].monthly_expenses, 0);
+
+  console.log("✔ [LULUS] Uji 7: Riwayat Bulanan AI (12 Bulan, Bulan Kosong, dan Konsistensi Laporan)");
   console.log("\nSEMUA PENGUJIAN LULUS DENGAN SUKSES!");
 }
 

@@ -267,6 +267,14 @@ export interface AIChatRequestPayload {
     top_selling_items: Array<{ name: string; qty: number; revenue: number }>;
     low_stock_items: Array<{ name: string; current_stock: number; min_threshold: number }>;
     period_status?: "IN_PROGRESS" | "COMPLETED";
+    monthly_history?: Array<{
+      month: string;
+      monthly_revenue: number;
+      monthly_expenses: number;
+      net_difference: number;
+      transaction_count: number;
+      top_selling_items: Array<{ name: string; qty: number; revenue: number }>;
+    }>;
   };
 }
 

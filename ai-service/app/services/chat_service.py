@@ -85,6 +85,7 @@ ALLOWED_METRICS = frozenset(
         "transaction_count",
         "top_selling_items",
         "low_stock_items",
+        "monthly_history",
     }
 )
 
@@ -364,6 +365,153 @@ def build_derived_metrics(context: ChatContextSummary) -> dict[str, Any]:
             }
         )
 
+    def _month_label(month_key: str) -> str:
+        parsed = _parse_period(month_key)
+        if parsed is None:
+            return month_key
+        year, month = parsed
+        return f"{_MONTH_NAMES_ID[month - 1]} {year}"
+
+    def _previous_month_key(month_key: str) -> str | None:
+        parsed = _parse_period(month_key)
+        if parsed is None:
+            return None
+        year, month = parsed
+        if month == 1:
+            return f"{year - 1:04d}-12"
+        return f"{year:04d}-{month - 1:02d}"
+
+    def _change_pair(
+        current_value: float, previous_value: float | None
+    ) -> tuple[float | None, float | None]:
+        if previous_value is None:
+            return None, None
+        change = current_value - previous_value
+        percent = (
+            None
+            if previous_value == 0
+            else change / abs(previous_value) * 100.0
+        )
+        return _round_metric(change), _round_metric(percent)
+
+    history = context.monthly_history
+    in_progress = context.period_status == "IN_PROGRESS"
+    history_by_month = {item.month: item for item in history}
+    changes: list[dict[str, Any]] = []
+
+    for item in history:
+        previous_key = _previous_month_key(item.month)
+        previous = (
+            history_by_month.get(previous_key) if previous_key is not None else None
+        )
+        previous_revenue = (
+            float(previous.monthly_revenue) if previous is not None else None
+        )
+        previous_expenses = (
+            float(previous.monthly_expenses) if previous is not None else None
+        )
+        previous_net = (
+            float(previous.net_difference) if previous is not None else None
+        )
+        revenue_change, revenue_change_percent = _change_pair(
+            float(item.monthly_revenue), previous_revenue
+        )
+        expenses_change, expenses_change_percent = _change_pair(
+            float(item.monthly_expenses), previous_expenses
+        )
+        net_change, net_change_percent = _change_pair(
+            float(item.net_difference), previous_net
+        )
+        changes.append(
+            {
+                "month": item.month,
+                "month_label": _month_label(item.month),
+                "previous_month": previous.month if previous is not None else None,
+                "previous_month_label": (
+                    _month_label(previous.month) if previous is not None else None
+                ),
+                "is_partial": in_progress and item.month == context.current_month,
+                "revenue_change": revenue_change,
+                "revenue_change_percent": revenue_change_percent,
+                "expenses_change": expenses_change,
+                "expenses_change_percent": expenses_change_percent,
+                "net_difference_change": net_change,
+                "net_difference_change_percent": net_change_percent,
+            }
+        )
+
+    completed = history[:-1] if in_progress and history else history
+    has_completed_revenue = bool(completed) and any(
+        float(item.monthly_revenue) != 0 for item in completed
+    )
+
+    def _extreme(metric: str, highest: bool) -> dict[str, Any] | None:
+        if not has_completed_revenue:
+            return None
+        selected = completed[0]
+        selected_value = float(getattr(selected, metric))
+        for item in completed[1:]:
+            value = float(getattr(item, metric))
+            is_better = (
+                value >= selected_value if highest else value <= selected_value
+            )
+            if is_better:
+                selected = item
+                selected_value = value
+        return {
+            "month": selected.month,
+            "month_label": _month_label(selected.month),
+            "value": _round_metric(selected_value),
+        }
+
+    def _empty_trend() -> dict[str, Any]:
+        return {
+            "direction": "TIDAK_CUKUP_DATA",
+            "from_month": None,
+            "from_month_label": None,
+            "to_month": None,
+            "to_month_label": None,
+            "change": None,
+            "change_percent": None,
+        }
+
+    def _trend(metric: str) -> dict[str, Any]:
+        if len(completed) < 3:
+            return _empty_trend()
+        first, last = completed[0], completed[-1]
+        first_value = float(getattr(first, metric))
+        last_value = float(getattr(last, metric))
+        change = last_value - first_value
+        if change > 0:
+            direction = "NAIK"
+        elif change < 0:
+            direction = "TURUN"
+        else:
+            direction = "STABIL"
+        percent = (
+            None if first_value == 0 else change / abs(first_value) * 100.0
+        )
+        return {
+            "direction": direction,
+            "from_month": first.month,
+            "from_month_label": _month_label(first.month),
+            "to_month": last.month,
+            "to_month_label": _month_label(last.month),
+            "change": _round_metric(change),
+            "change_percent": _round_metric(percent),
+        }
+
+    available_range = (
+        {
+            "start_month": history[0].month,
+            "start_month_label": _month_label(history[0].month),
+            "end_month": history[-1].month,
+            "end_month_label": _month_label(history[-1].month),
+        }
+        if history
+        else None
+    )
+
     return {
         "period": _period_label(context),
         "period_in_progress": (
@@ -376,6 +524,18 @@ def build_derived_metrics(context: ChatContextSummary) -> dict[str, Any]:
         "expense_to_revenue_ratio_percent": _round_metric(expense_ratio),
         "top_selling_items_contribution_percent": contributions,
         "average_revenue_per_calendar_day": _round_metric(average_per_day),
+        "history_metrics": {
+            "available_range": available_range,
+            "changes": changes,
+            "best_by_revenue": _extreme("monthly_revenue", True),
+            "worst_by_revenue": _extreme("monthly_revenue", False),
+            "best_by_net_difference": _extreme("net_difference", True),
+            "worst_by_net_difference": _extreme("net_difference", False),
+            "trend": {
+                "revenue": _trend("monthly_revenue"),
+                "net_difference": _trend("net_difference"),
+            },
+        },
     }
 
 

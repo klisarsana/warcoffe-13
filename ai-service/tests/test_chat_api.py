@@ -89,6 +89,32 @@ def _payload(question: str, **context_overrides) -> dict:
     }
 
 
+def _history_item(
+    month: str,
+    revenue: float,
+    expenses: float,
+    transaction_count: int = 1,
+    top_selling_items: list[dict] | None = None,
+) -> dict:
+    return {
+        "month": month,
+        "monthly_revenue": revenue,
+        "monthly_expenses": expenses,
+        "net_difference": revenue - expenses,
+        "transaction_count": transaction_count,
+        "top_selling_items": top_selling_items or [],
+    }
+
+
+def _monthly_history_fixture() -> list[dict]:
+    return [
+        _history_item("2026-08", 100000, 80000, 8),
+        _history_item("2026-09", 0, 10000, 0),
+        _history_item("2026-10", 150000, 50000, 12),
+        _history_item("2026-11", 120000, 40000, 10),
+    ]
+
+
 def _sentences(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
 
@@ -268,6 +294,283 @@ def test_build_derived_metrics_handles_zero_denominators() -> None:
     assert invalid_derived["period"] == "bulan ini"
     assert invalid_derived["calendar_days_in_period"] is None
     assert invalid_derived["average_revenue_per_calendar_day"] is None
+
+
+def test_build_derived_metrics_history_changes_and_rankings() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_history=_monthly_history_fixture(),
+            period_status="IN_PROGRESS",
+        )
+    )
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert [change["month"] for change in history["changes"]] == [
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+    ]
+    assert history["available_range"] == {
+        "start_month": "2026-08",
+        "start_month_label": "Agustus 2026",
+        "end_month": "2026-11",
+        "end_month_label": "November 2026",
+    }
+
+    first = history["changes"][0]
+    assert first["previous_month"] is None
+    assert first["previous_month_label"] is None
+    assert first["revenue_change"] is None
+    assert first["revenue_change_percent"] is None
+    assert first["expenses_change"] is None
+    assert first["expenses_change_percent"] is None
+    assert first["net_difference_change"] is None
+    assert first["net_difference_change_percent"] is None
+    assert first["is_partial"] is False
+
+    september = history["changes"][1]
+    assert september["previous_month"] == "2026-08"
+    assert september["previous_month_label"] == "Agustus 2026"
+    assert september["revenue_change"] == -100000.0
+    assert september["revenue_change_percent"] == -100.0
+    assert september["expenses_change"] == -70000.0
+    assert september["expenses_change_percent"] == -87.5
+    assert september["net_difference_change"] == -30000.0
+    assert september["net_difference_change_percent"] == -150.0
+
+    october = history["changes"][2]
+    assert october["revenue_change"] == 150000.0
+    assert october["revenue_change_percent"] is None
+    assert october["expenses_change"] == 40000.0
+    assert october["expenses_change_percent"] == 400.0
+    assert october["net_difference_change"] == 110000.0
+    assert october["net_difference_change_percent"] == 1100.0
+
+    november = history["changes"][3]
+    assert november["revenue_change"] == -30000.0
+    assert november["revenue_change_percent"] == -20.0
+    assert november["expenses_change"] == -10000.0
+    assert november["expenses_change_percent"] == -20.0
+    assert november["net_difference_change"] == -20000.0
+    assert november["net_difference_change_percent"] == -20.0
+    assert november["is_partial"] is True
+    assert [change["is_partial"] for change in history["changes"]] == [
+        False,
+        False,
+        False,
+        True,
+    ]
+
+    assert history["best_by_revenue"] == {
+        "month": "2026-10",
+        "month_label": "Oktober 2026",
+        "value": 150000.0,
+    }
+    assert history["worst_by_revenue"] == {
+        "month": "2026-09",
+        "month_label": "September 2026",
+        "value": 0.0,
+    }
+    assert history["best_by_net_difference"] == {
+        "month": "2026-10",
+        "month_label": "Oktober 2026",
+        "value": 100000.0,
+    }
+    assert history["worst_by_net_difference"] == {
+        "month": "2026-09",
+        "month_label": "September 2026",
+        "value": -10000.0,
+    }
+    assert history["trend"]["revenue"] == {
+        "direction": "NAIK",
+        "from_month": "2026-08",
+        "from_month_label": "Agustus 2026",
+        "to_month": "2026-10",
+        "to_month_label": "Oktober 2026",
+        "change": 50000.0,
+        "change_percent": 50.0,
+    }
+    assert history["trend"]["net_difference"] == {
+        "direction": "NAIK",
+        "from_month": "2026-08",
+        "from_month_label": "Agustus 2026",
+        "to_month": "2026-10",
+        "to_month_label": "Oktober 2026",
+        "change": 80000.0,
+        "change_percent": 400.0,
+    }
+
+
+def test_build_derived_metrics_history_requires_three_completed_months() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_history=_monthly_history_fixture()[:2],
+            period_status="COMPLETED",
+        )
+    )
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    for metric in ("revenue", "net_difference"):
+        trend = history["trend"][metric]
+        assert trend["direction"] == "TIDAK_CUKUP_DATA"
+        assert trend["from_month"] is None
+        assert trend["from_month_label"] is None
+        assert trend["to_month"] is None
+        assert trend["to_month_label"] is None
+        assert trend["change"] is None
+        assert trend["change_percent"] is None
+
+
+def test_build_derived_metrics_history_handles_empty_month_in_middle() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_history=[
+                _history_item("2026-08", 100000, 80000, 8),
+                _history_item("2026-09", 0, 0, 0),
+                _history_item("2026-10", 150000, 50000, 12),
+            ],
+            period_status="COMPLETED",
+        )
+    )
+    changes = chat_service.build_derived_metrics(context)["history_metrics"][
+        "changes"
+    ]
+
+    assert changes[1]["month"] == "2026-09"
+    assert changes[1]["revenue_change"] == -100000.0
+    assert changes[1]["expenses_change"] == -80000.0
+    assert changes[1]["net_difference_change"] == -20000.0
+
+    assert changes[2]["revenue_change"] == 150000.0
+    assert changes[2]["revenue_change_percent"] is None
+    assert changes[2]["expenses_change"] == 50000.0
+    assert changes[2]["expenses_change_percent"] is None
+    assert changes[2]["net_difference_change"] == 100000.0
+    assert changes[2]["net_difference_change_percent"] is None
+
+
+def test_build_derived_metrics_history_tie_break_uses_latest_month() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_history=[
+                _history_item("2026-08", 100000, 50000, 8),
+                _history_item("2026-09", 100000, 50000, 8),
+                _history_item("2026-10", 100000, 50000, 8),
+            ],
+            period_status="COMPLETED",
+        )
+    )
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert history["best_by_revenue"]["month"] == "2026-10"
+    assert history["worst_by_revenue"]["month"] == "2026-10"
+    assert history["best_by_net_difference"]["month"] == "2026-10"
+    assert history["worst_by_net_difference"]["month"] == "2026-10"
+    assert history["trend"]["revenue"]["direction"] == "STABIL"
+    assert history["trend"]["net_difference"]["direction"] == "STABIL"
+
+
+def test_chat_context_without_monthly_history_remains_valid() -> None:
+    context = chat_service.ChatContextSummary(**_context())
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert context.monthly_history == []
+    assert history["available_range"] is None
+    assert history["changes"] == []
+    assert history["best_by_revenue"] is None
+    assert history["worst_by_revenue"] is None
+    assert history["best_by_net_difference"] is None
+    assert history["worst_by_net_difference"] is None
+    assert history["trend"]["revenue"]["direction"] == "TIDAK_CUKUP_DATA"
+    assert history["trend"]["net_difference"]["direction"] == "TIDAK_CUKUP_DATA"
+
+
+def test_chat_monthly_history_schema_normalizes_and_limits() -> None:
+    months = [
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+    ]
+    top_items = [
+        {"name": f"Menu {index}", "qty": 4 - index, "revenue": (4 - index) * 1000}
+        for index in range(4)
+    ]
+    raw_history = [
+        _history_item(month, 1000, 100, top_selling_items=top_items)
+        for month in reversed(months)
+    ]
+    raw_history.append(_history_item("2026-13", 1, 1))
+    raw_history.append(_history_item("bukan-bulan", 1, 1))
+
+    context = chat_service.ChatContextSummary(
+        **_context(monthly_history=raw_history)
+    )
+
+    assert len(context.monthly_history) == 12
+    assert [item.month for item in context.monthly_history] == months[1:]
+    assert all(
+        [item.name for item in entry.top_selling_items]
+        == ["Menu 0", "Menu 1", "Menu 2"]
+        for entry in context.monthly_history
+    )
+
+
+def test_chat_gemini_receives_monthly_history_and_history_metrics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = "Omzet Oktober 2026 adalah Rp150.000."
+    captured = _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"'
+            + answer
+            + '","referenced_metrics":["monthly_history"]}'
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Bandingkan omzet beberapa bulan terakhir.",
+            monthly_history=_monthly_history_fixture(),
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == answer
+    assert "error_code" not in body
+    assert "monthly_history" in chat_service.ALLOWED_METRICS
+
+    texts = [part.text for part in captured["contents"][0].parts]
+    context_text = next(
+        text for text in texts if text.startswith("=== CONTEXT_SUMMARY")
+    )
+    context_payload = json.loads(context_text.split("\n", 1)[1])
+    assert len(context_payload["monthly_history"]) == 4
+    assert context_payload["monthly_history"][0]["month"] == "2026-08"
+
+    derived_text = next(
+        text for text in texts if text.startswith("=== DERIVED_METRICS")
+    )
+    derived = json.loads(derived_text.split("\n", 1)[1])
+    history = derived["history_metrics"]
+    assert len(history["changes"]) == 4
+    assert history["best_by_revenue"]["month"] == "2026-10"
+    assert history["trend"]["revenue"]["to_month"] == "2026-10"
 
 
 def test_chat_period_status_is_optional_and_defaults_to_none() -> None:
