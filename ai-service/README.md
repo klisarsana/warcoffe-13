@@ -453,6 +453,11 @@ Request:
 }
 ```
 
+Field opsional pada `context_summary`:
+
+- `period_status`: `"IN_PROGRESS"` untuk bulan analisis yang masih berjalan atau `"COMPLETED"` untuk bulan yang sudah selesai. Jika tidak dikirim, service tetap kompatibel dengan payload lama.
+- `monthly_history`: daftar maksimal 12 bulan menaik untuk perbandingan antarbulan. Setiap item berisi `month`, `monthly_revenue`, `monthly_expenses`, `net_difference`, `transaction_count`, dan maksimal 3 `top_selling_items`. Bulan kosong di dalam rentang tetap disertakan dengan nilai 0.
+
 Response sukses Gemini:
 
 ```json
@@ -466,6 +471,8 @@ Response sukses Gemini:
 Perilaku:
 
 - `status` hanya `SUCCESS` atau `OUT_OF_CONTEXT`; `referenced_metrics` hanya berisi key yang benar-benar dipakai dari `context_summary`.
+- Pertanyaan perbandingan memakai `monthly_history` dan `history_metrics` yang dihitung service: `completed_months_count`, `has_previous_month`, perubahan antarbulan, peringkat bulan selesai, dan tren dari `from_month` ke `to_month`. Bulan berjalan (`IN_PROGRESS`) tidak dipakai untuk peringkat atau tren. Jika bulan yang diminta tidak ada, jawaban tetap `SUCCESS` dan menyebutkan `available_range`; jika riwayat kosong, jawaban memakai frasa `perbandingan antarbulan belum tersedia di analisis ini`.
+- `history_metrics` hanya ada di blok `DERIVED_METRICS`; `referenced_metrics` boleh memuat `monthly_history` tetapi tidak boleh memuat key turunan seperti `history_metrics`.
 - Model utama memakai `thinking_level=MINIMAL` (level terendah yang didukung SDK dan model); model cadangan memakai `LOW`. Parameter `temperature`, `top_p`, dan `top_k` tidak dipakai.
 - Anggaran total chat 10 detik (`GEMINI_TOTAL_BUDGET_SECONDS`), lebih rendah dari batas 12 detik proxy Next.js. Setiap percobaan hanya memakai sisa anggaran; jika tersisa ≤2 detik, percobaan berikutnya dilewati dan fallback aturan langsung dipakai.
 - Retry satu kali hanya untuk error sementara dan jika waktu masih cukup. Model cadangan hanya dicoba untuk 429 atau error model, bukan untuk timeout.
@@ -508,7 +515,7 @@ cd ai-service
 pytest -q
 ```
 
-Saat ini service AI memiliki **96 test**. Cakupan tes:
+Saat ini service AI memiliki **123 test**. Cakupan tes:
 
 - format uang (`Rp35.000`, `35rb`, `35k`, `35000`),
 - kuantitas (`2x`, `dua`, `3 porsi`),
@@ -520,7 +527,8 @@ Saat ini service AI memiliki **96 test**. Cakupan tes:
 - metode pembayaran `TUNAI`/`QRIS`/`TRANSFER`, default tunai, dan pemisahan draft penjualan dengan metode berbeda pada tanggal yang sama,
 - prediksi model pada contoh jelas,
 - chat fallback deterministik,
-- chat Gemini: sukses, out-of-context, JSON rusak, exception, timeout, kuota, perpindahan ke model cadangan, dan API key tidak ada.
+- chat Gemini: sukses, out-of-context, JSON rusak, exception, timeout, kuota, perpindahan ke model cadangan, dan API key tidak ada,
+- chat riwayat: payload lama tanpa `monthly_history`, `completed_months_count`, `has_previous_month`, perbandingan bulan lalu/bulan bernama, bulan yang tidak tersedia, peringkat hanya bulan selesai, tren `from_month` ke `to_month`, dan profit yang dijelaskan lewat selisih kas.
 
 ---
 

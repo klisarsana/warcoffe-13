@@ -35,6 +35,7 @@ import {
   calculateMonthlySummary,
   getLowStockMenuItems,
 } from "@/lib/calculations";
+import { buildMonthlyHistory } from "@/lib/ai-monthly-history";
 import {
   formatDateID,
   formatIDR,
@@ -50,14 +51,23 @@ function isValidMonthKey(value: string | null): value is string {
   return typeof value === "string" && MONTH_KEY_PATTERN.test(value);
 }
 
-function buildSuggestedQuestions(monthKey: string): string[] {
+function buildSuggestedQuestions(
+  monthKey: string,
+  hasMonthlyHistory: boolean
+): string[] {
   const monthLabel = formatMonthKeyID(monthKey);
-  return [
+  const questions = [
     `Berapa omzet ${monthLabel}?`,
     `Menu apa yang paling laris pada ${monthLabel}?`,
     `Bagaimana selisih kas ${monthLabel}?`,
     `Berapa total pengeluaran ${monthLabel}?`,
   ];
+  if (hasMonthlyHistory) {
+    questions.push(
+      `Bandingkan selisih kas ${monthLabel} dengan bulan sebelumnya`
+    );
+  }
+  return questions;
 }
 
 export default function AIAssistantPage() {
@@ -137,9 +147,24 @@ export default function AIAssistantPage() {
     [transactions, expenses, selectedMonth]
   );
 
+  const monthlyHistory = useMemo(
+    () =>
+      buildMonthlyHistory({
+        transactions,
+        expenses,
+        endMonth: selectedMonth,
+        maxMonths: 12,
+      }),
+    [transactions, expenses, selectedMonth]
+  );
+
   const suggestedQuestions = useMemo(
-    () => buildSuggestedQuestions(selectedMonth),
-    [selectedMonth]
+    () =>
+      buildSuggestedQuestions(
+        selectedMonth,
+        monthlyHistory.length >= 2
+      ),
+    [selectedMonth, monthlyHistory.length]
   );
 
   const handleMonthChange = (value: string) => {
@@ -179,6 +204,13 @@ export default function AIAssistantPage() {
     setChatInput("");
     setIsChatLoading(true);
 
+    const questionHistory = buildMonthlyHistory({
+      transactions,
+      expenses,
+      endMonth: questionMonth,
+      maxMonths: 12,
+    });
+
     const response = await sendBusinessAssistantQuestion({
       question: trimmed,
       context_summary: {
@@ -201,6 +233,7 @@ export default function AIAssistantPage() {
         })),
         period_status:
           questionMonth === getCurrentMonthKey() ? "IN_PROGRESS" : "COMPLETED",
+        monthly_history: questionHistory,
       },
     });
 
@@ -1154,6 +1187,15 @@ export default function AIAssistantPage() {
   "referenced_metrics": ["top_selling_items", "monthly_revenue"]
 }`}
               </pre>
+              <p className="text-espresso-600">
+                Field opsional: <code>period_status</code> berisi{" "}
+                <code>&quot;IN_PROGRESS&quot;</code> untuk bulan berjalan atau{" "}
+                <code>&quot;COMPLETED&quot;</code> untuk bulan yang sudah
+                selesai, dan <code>monthly_history</code> berisi maksimal 12
+                bulan menaik (bulan kosong tetap disertakan dengan nilai 0)
+                untuk perbandingan antarbulan. Payload lama tanpa kedua field
+                tersebut tetap kompatibel.
+              </p>
             </div>
           </div>
         </div>
