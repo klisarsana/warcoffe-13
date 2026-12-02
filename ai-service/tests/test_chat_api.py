@@ -426,6 +426,98 @@ def test_build_derived_metrics_history_requires_three_completed_months() -> None
         assert trend["change_percent"] is None
 
 
+def test_build_derived_metrics_history_notes_when_trend_insufficient() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            current_month="2026-10",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            monthly_history=[
+                _history_item("2026-08", 100000, 80000, 8),
+                _history_item("2026-09", 0, 10000, 0),
+                _history_item("2026-10", 0, 0, 0),
+            ],
+            period_status="IN_PROGRESS",
+        )
+    )
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert history["completed_months_count"] == 2
+    assert history["trend_note"] == (
+        "Baru 2 bulan selesai tersedia (Agustus 2026 sampai September 2026), "
+        "sehingga tren belum bisa disimpulkan."
+    )
+    assert history["empty_period_note"] == (
+        "Belum ada transaksi tercatat untuk Oktober 2026 (bulan berjalan)."
+    )
+    assert history["ranking_scope_note"] == (
+        "Dalam bulan yang tersedia, Agustus 2026 sampai September 2026."
+    )
+
+
+def test_build_derived_metrics_history_notes_are_null_when_not_applicable() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_history=_monthly_history_fixture(),
+            period_status="IN_PROGRESS",
+        )
+    )
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert history["completed_months_count"] == 3
+    assert history["trend_note"] is None
+    assert history["empty_period_note"] is None
+    assert history["ranking_scope_note"] == (
+        "Dalam bulan yang tersedia, Agustus 2026 sampai Oktober 2026."
+    )
+
+    completed_context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            period_status="COMPLETED",
+        )
+    )
+    completed_history = chat_service.build_derived_metrics(completed_context)[
+        "history_metrics"
+    ]
+    assert completed_history["empty_period_note"] is None
+
+    empty_context = chat_service.ChatContextSummary(
+        **_context(monthly_history=[], period_status="IN_PROGRESS")
+    )
+    empty_history = chat_service.build_derived_metrics(empty_context)[
+        "history_metrics"
+    ]
+    assert empty_history["trend_note"] == (
+        "Belum ada bulan selesai tersedia, sehingga tren belum bisa disimpulkan."
+    )
+    assert empty_history["ranking_scope_note"] is None
+
+
+def test_build_derived_metrics_history_trend_note_with_one_completed_month() -> None:
+    context = chat_service.ChatContextSummary(
+        **_context(
+            monthly_history=[_history_item("2026-10", 150000, 50000, 12)],
+            period_status="COMPLETED",
+        )
+    )
+    history = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert history["completed_months_count"] == 1
+    assert history["trend_note"] == (
+        "Baru 1 bulan selesai tersedia (Oktober 2026 sampai Oktober 2026), "
+        "sehingga tren belum bisa disimpulkan."
+    )
+    assert history["ranking_scope_note"] == (
+        "Dalam bulan yang tersedia, Oktober 2026 sampai Oktober 2026."
+    )
+
+
 def test_build_derived_metrics_history_handles_empty_month_in_middle() -> None:
     context = chat_service.ChatContextSummary(
         **_context(
@@ -578,6 +670,65 @@ def test_chat_gemini_receives_monthly_history_and_history_metrics(
     assert len(history["changes"]) == 4
     assert history["best_by_revenue"]["month"] == "2026-10"
     assert history["trend"]["revenue"]["to_month"] == "2026-10"
+    assert history["trend_note"] is None
+    assert history["empty_period_note"] is None
+    assert history["ranking_scope_note"] == (
+        "Dalam bulan yang tersedia, Agustus 2026 sampai Oktober 2026."
+    )
+
+
+def test_chat_gemini_receives_history_notes_in_derived_metrics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = "Tren omzet belum bisa disimpulkan."
+    captured = _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"'
+            + answer
+            + '","referenced_metrics":["monthly_history"]}'
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Tren omzet gimana?",
+            current_month="2026-10",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            monthly_history=[
+                _history_item("2026-08", 100000, 80000, 8),
+                _history_item("2026-09", 0, 10000, 0),
+                _history_item("2026-10", 0, 0, 0),
+            ],
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == answer
+
+    texts = [part.text for part in captured["contents"][0].parts]
+    derived_text = next(
+        text for text in texts if text.startswith("=== DERIVED_METRICS")
+    )
+    history = json.loads(derived_text.split("\n", 1)[1])["history_metrics"]
+    assert history["trend_note"] == (
+        "Baru 2 bulan selesai tersedia (Agustus 2026 sampai September 2026), "
+        "sehingga tren belum bisa disimpulkan."
+    )
+    assert history["empty_period_note"] == (
+        "Belum ada transaksi tercatat untuk Oktober 2026 (bulan berjalan)."
+    )
+    assert history["ranking_scope_note"] == (
+        "Dalam bulan yang tersedia, Agustus 2026 sampai September 2026."
+    )
+    assert history["trend_note"] in derived_text
+    assert history["empty_period_note"] in derived_text
+    assert history["ranking_scope_note"] in derived_text
 
 
 def test_chat_period_status_is_optional_and_defaults_to_none() -> None:
@@ -1744,6 +1895,9 @@ def test_chat_fallback_ranking_requires_two_completed_months() -> None:
     assert body["status"] == "SUCCESS"
     assert "Belum cukup data" in body["answer"]
     assert "minimal dua bulan selesai" in body["answer"]
+    assert "Dalam bulan yang tersedia, Oktober 2026 sampai Oktober 2026." in body[
+        "answer"
+    ]
     assert "tercatat pada" not in body["answer"]
     assert body["referenced_metrics"] == ["monthly_history"]
 
@@ -1767,8 +1921,54 @@ def test_chat_fallback_ranking_excludes_partial_month() -> None:
     assert body["status"] == "SUCCESS"
     assert "Oktober 2026" in body["answer"]
     assert "Rp150.000" in body["answer"]
+    assert (
+        "Dalam bulan yang tersedia, September 2026 sampai Oktober 2026."
+        in body["answer"]
+    )
     assert "November 2026" not in body["answer"]
     assert "belum diikutkan dalam peringkat" in body["answer"]
+
+
+def test_chat_fallback_ranking_mentions_scope() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Omzet paling besar di bulan apa?",
+            monthly_history=_monthly_history_fixture(),
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert (
+        "Dalam bulan yang tersedia, Agustus 2026 sampai Oktober 2026."
+        in body["answer"]
+    )
+    assert "Oktober 2026" in body["answer"]
+    assert "Rp150.000" in body["answer"]
+    assert "belum diikutkan dalam peringkat" in body["answer"]
+
+
+def test_chat_fallback_worst_ranking_mentions_scope() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Omzet paling kecil di bulan apa?",
+            monthly_history=_monthly_history_fixture(),
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert (
+        "Dalam bulan yang tersedia, Agustus 2026 sampai Oktober 2026."
+        in body["answer"]
+    )
+    assert "September 2026" in body["answer"]
 
 
 def test_chat_fallback_trend_uses_from_and_to_months() -> None:
@@ -1788,6 +1988,8 @@ def test_chat_fallback_trend_uses_from_and_to_months() -> None:
     assert "dari Agustus 2026 ke Oktober 2026" in body["answer"]
     assert "naik Rp50.000 (50%)" in body["answer"]
     assert "Bulan berjalan belum diikutkan" in body["answer"]
+    assert "harian" not in body["answer"].lower()
+    assert "mingguan" not in body["answer"].lower()
 
 
 def test_chat_fallback_trend_requires_three_completed_months() -> None:
@@ -1803,7 +2005,183 @@ def test_chat_fallback_trend_requires_three_completed_months() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "SUCCESS"
-    assert "perlu minimal tiga bulan selesai" in body["answer"]
+    assert body["referenced_metrics"] == ["monthly_history"]
+    assert "belum bisa disimpulkan" in body["answer"]
+    assert (
+        "Baru 2 bulan selesai tersedia (Agustus 2026 sampai September 2026), "
+        "sehingga tren belum bisa disimpulkan."
+    ) in body["answer"]
+    assert "disembunyikan" not in body["answer"].casefold()
+    assert "Agustus 2026" in body["answer"]
+    assert "September 2026" in body["answer"]
+    assert "turun Rp100.000 (100%)" in body["answer"]
+    assert "harian" not in body["answer"].lower()
+    assert "mingguan" not in body["answer"].lower()
+
+
+def test_chat_fallback_trend_with_one_completed_month_reports_available_month() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Tren omzet gimana?",
+            monthly_history=[_history_item("2026-10", 150000, 50000, 12)],
+            period_status="COMPLETED",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["referenced_metrics"] == ["monthly_history"]
+    assert (
+        "Baru 1 bulan selesai tersedia (Oktober 2026 sampai Oktober 2026), "
+        "sehingga tren belum bisa disimpulkan."
+    ) in body["answer"]
+    assert "Oktober 2026" in body["answer"]
+    assert "Rp150.000" in body["answer"]
+    assert "disembunyikan" not in body["answer"].casefold()
+    assert "harian" not in body["answer"].lower()
+    assert "mingguan" not in body["answer"].lower()
+
+
+def test_chat_fallback_explicit_weekly_trend_still_rejected() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Tren penjualan minggu ini?",
+            monthly_history=_monthly_history_fixture(),
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["referenced_metrics"] == ["current_month"]
+    assert "belum tersedia" in body["answer"]
+
+
+def test_chat_fallback_current_month_without_transactions_uses_exact_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Berapa omzet bulan ini?",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Belum ada transaksi tercatat untuk November 2026 (bulan berjalan)."
+    )
+    assert "Rp0" not in body["answer"]
+    assert "periode ini masih berjalan" not in body["answer"]
+    assert body["referenced_metrics"] == ["monthly_revenue"]
+
+
+def test_chat_fallback_explicit_current_month_without_transactions_uses_exact_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Omzet Desember 2026 berapa?",
+            current_month="2026-12",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            period_status="IN_PROGRESS",
+            monthly_history=[
+                _history_item("2026-11", 120000, 40000, 10),
+                _history_item("2026-12", 0, 0, 0),
+            ],
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Belum ada transaksi tercatat untuk Desember 2026 (bulan berjalan)."
+    )
+    assert "Rp0" not in body["answer"]
+    assert body["referenced_metrics"] == ["monthly_history"]
+
+
+def test_chat_fallback_profit_current_month_without_transactions_uses_exact_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Berapa laba bersih bulan ini?",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Belum ada transaksi tercatat untuk November 2026 (bulan berjalan)."
+    )
+    assert "Rp0" not in body["answer"]
+
+
+def test_chat_fallback_notes_match_derived_metrics_sentences() -> None:
+    empty_payload = _payload(
+        "Omzet Desember 2026 berapa?",
+        current_month="2026-12",
+        monthly_revenue=0,
+        monthly_expenses=0,
+        net_difference=0,
+        transaction_count=0,
+        period_status="IN_PROGRESS",
+        monthly_history=[
+            _history_item("2026-11", 120000, 40000, 10),
+            _history_item("2026-12", 0, 0, 0),
+        ],
+    )
+    empty_notes = chat_service.build_derived_metrics(
+        chat_service.ChatContextSummary(**empty_payload["context_summary"])
+    )["history_metrics"]
+    empty_response = client.post("/api/v1/chat", json=empty_payload)
+    assert empty_notes["empty_period_note"] is not None
+    assert empty_response.json()["answer"] == empty_notes["empty_period_note"]
+
+    trend_payload = _payload(
+        "Tren omzet gimana?",
+        monthly_history=_monthly_history_fixture()[:2],
+        period_status="COMPLETED",
+    )
+    trend_notes = chat_service.build_derived_metrics(
+        chat_service.ChatContextSummary(**trend_payload["context_summary"])
+    )["history_metrics"]
+    trend_response = client.post("/api/v1/chat", json=trend_payload)
+    assert trend_notes["trend_note"] is not None
+    assert trend_notes["trend_note"] in trend_response.json()["answer"]
+
+    ranking_payload = _payload(
+        "Omzet paling besar di bulan apa?",
+        monthly_history=_monthly_history_fixture(),
+        period_status="IN_PROGRESS",
+    )
+    ranking_notes = chat_service.build_derived_metrics(
+        chat_service.ChatContextSummary(**ranking_payload["context_summary"])
+    )["history_metrics"]
+    ranking_response = client.post("/api/v1/chat", json=ranking_payload)
+    assert ranking_notes["ranking_scope_note"] is not None
+    assert (
+        ranking_notes["ranking_scope_note"]
+        in ranking_response.json()["answer"]
+    )
 
 
 def test_chat_fallback_sign_change_mentions_both_values() -> None:
@@ -1908,6 +2286,16 @@ def test_chat_gemini_instruction_includes_history_rules(
     assert "jangan menjumlahkan item antarbulan" in instruction
     assert "boleh mencantumkan monthly_history" in instruction
     assert "tren harian/mingguan, per kategori" in instruction
+    assert 'Kata "tren" tanpa harian/mingguan berarti tren bulanan' in instruction
+    assert "history_metrics.trend" in instruction
+    assert "TIDAK_CUKUP_DATA" in instruction
+    assert "Jangan sebut harian/mingguan kecuali pengguna menanyakannya" in instruction
+    assert (
+        "Bila history_metrics memuat trend_note, empty_period_note, atau "
+        "ranking_scope_note, tuliskan kalimat itu PERSIS seperti adanya "
+        "(jangan diparafrasekan), lalu lanjutkan jawaban."
+    ) in instruction
+    assert len(instruction) <= 7287
 
 
 def test_chat_fallback_ignores_injected_amount() -> None:
