@@ -456,6 +456,7 @@ Request:
 Field opsional pada `context_summary`:
 
 - `period_status`: `"IN_PROGRESS"` untuk bulan analisis yang masih berjalan atau `"COMPLETED"` untuk bulan yang sudah selesai. Jika tidak dikirim, service tetap kompatibel dengan payload lama.
+- `history_in_progress_month`: opsional, key bulan (`YYYY-MM`) yang masih berjalan di dalam `monthly_history`. Jika diisi, bulan ini yang ditandai `is_partial`; jika tidak, service memakai perilaku lama (`current_month` saat `period_status` bernilai `IN_PROGRESS`). Nilai tidak valid diabaikan.
 - `monthly_history`: daftar maksimal 12 bulan menaik untuk perbandingan antarbulan. Setiap item berisi `month`, `monthly_revenue`, `monthly_expenses`, `net_difference`, `transaction_count`, dan maksimal 3 `top_selling_items`. Bulan kosong di dalam rentang tetap disertakan dengan nilai 0.
 
 Response sukses Gemini:
@@ -471,7 +472,8 @@ Response sukses Gemini:
 Perilaku:
 
 - `status` hanya `SUCCESS` atau `OUT_OF_CONTEXT`; `referenced_metrics` hanya berisi key yang benar-benar dipakai dari `context_summary`.
-- Pertanyaan perbandingan memakai `monthly_history` dan `history_metrics` yang dihitung service: `completed_months_count`, `has_previous_month`, perubahan antarbulan, peringkat bulan selesai, dan tren dari `from_month` ke `to_month`. Bulan berjalan (`IN_PROGRESS`) tidak dipakai untuk peringkat atau tren. Jika bulan yang diminta tidak ada, jawaban tetap `SUCCESS` dan menyebutkan `available_range`; jika riwayat kosong, jawaban memakai frasa `perbandingan antarbulan belum tersedia di analisis ini`.
+- Pertanyaan perbandingan memakai `monthly_history` dan `history_metrics` yang dihitung service: `completed_months_count`, `has_previous_month`, perubahan antarbulan, peringkat bulan selesai, dan tren dari `from_month` ke `to_month`. `monthly_history` dapat memuat bulan setelah `current_month`; pertanyaan tentang bulan mana pun di daftar itu dijawab dari riwayat. Bulan parsial ditandai `is_partial` (dari `history_in_progress_month`, atau `current_month` saat `IN_PROGRESS`); nilai perubahannya `null`, dan bulan itu tidak dipakai untuk peringkat atau tren. `history_metrics.available_range_note` menyebut rentang data dan `(... masih berjalan)` bila ada bulan parsial; jika bulan yang diminta tidak ada, jawaban tetap `SUCCESS` dan menyebutkan catatan itu. Jika riwayat kosong, jawaban memakai frasa `perbandingan antarbulan belum tersedia di analisis ini`.
+- Angka negatif ditulis dengan minus di depan `Rp`, misalnya `-Rp958.000`; persentase memakai koma gaya Indonesia. Jika hanya satu bulan selesai, `trend_note` menyebut bulan itu saja dan menyatakan tren belum bisa disimpulkan.
 - `history_metrics` hanya ada di blok `DERIVED_METRICS`; `referenced_metrics` boleh memuat `monthly_history` tetapi tidak boleh memuat key turunan seperti `history_metrics`.
 - Model utama memakai `thinking_level=MINIMAL` (level terendah yang didukung SDK dan model); model cadangan memakai `LOW`. Parameter `temperature`, `top_p`, dan `top_k` tidak dipakai.
 - Anggaran total chat 10 detik (`GEMINI_TOTAL_BUDGET_SECONDS`), lebih rendah dari batas 12 detik proxy Next.js. Setiap percobaan hanya memakai sisa anggaran; jika tersisa ≤2 detik, percobaan berikutnya dilewati dan fallback aturan langsung dipakai.
@@ -515,7 +517,7 @@ cd ai-service
 pytest -q
 ```
 
-Saat ini service AI memiliki **123 test**. Cakupan tes:
+Saat ini service AI memiliki **144 test**. Cakupan tes:
 
 - format uang (`Rp35.000`, `35rb`, `35k`, `35000`),
 - kuantitas (`2x`, `dua`, `3 porsi`),
@@ -528,7 +530,7 @@ Saat ini service AI memiliki **123 test**. Cakupan tes:
 - prediksi model pada contoh jelas,
 - chat fallback deterministik,
 - chat Gemini: sukses, out-of-context, JSON rusak, exception, timeout, kuota, perpindahan ke model cadangan, dan API key tidak ada,
-- chat riwayat: payload lama tanpa `monthly_history`, `completed_months_count`, `has_previous_month`, perbandingan bulan lalu/bulan bernama, bulan yang tidak tersedia, peringkat hanya bulan selesai, tren `from_month` ke `to_month`, dan profit yang dijelaskan lewat selisih kas.
+- chat riwayat: payload lama tanpa `monthly_history` atau `history_in_progress_month`, `completed_months_count`, `has_previous_month`, perbandingan bulan lalu/bulan bernama/dua bulan eksplisit, bulan setelah `current_month`, bulan parsial di luar bulan analisis, bulan yang tidak tersedia beserta `available_range_note`, peringkat hanya bulan selesai, tren `from_month` ke `to_month`, catatan tren satu bulan, format `-Rp958.000`, dan profit yang dijelaskan lewat selisih kas.
 
 ---
 
