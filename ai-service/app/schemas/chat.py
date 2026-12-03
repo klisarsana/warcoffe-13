@@ -39,12 +39,13 @@ def _is_valid_month_key(value: str) -> bool:
     year, month = value[:4], value[5:]
     if not year.isdigit() or not month.isdigit():
         return False
-    return 1 <= int(month) <= 12
+    return int(year) > 0 and 1 <= int(month) <= 12
 
 
 class ChatContextSummary(ChatBaseModel):
     current_month: str = ""
     period_status: Literal["IN_PROGRESS", "COMPLETED"] | None = None
+    history_in_progress_month: str | None = None
     monthly_revenue: float = 0.0
     monthly_expenses: float = 0.0
     net_difference: float = 0.0
@@ -52,6 +53,14 @@ class ChatContextSummary(ChatBaseModel):
     top_selling_items: list[TopSellingItem] = Field(default_factory=list)
     low_stock_items: list[LowStockItem] = Field(default_factory=list)
     monthly_history: list[MonthlyHistoryItem] = Field(default_factory=list)
+
+    @field_validator("history_in_progress_month", mode="before")
+    @classmethod
+    def _normalize_history_in_progress_month(cls, value: object) -> str | None:
+        if not isinstance(value, str):
+            return None
+        normalized = value.strip()
+        return normalized if _is_valid_month_key(normalized) else None
 
     @field_validator("monthly_history")
     @classmethod

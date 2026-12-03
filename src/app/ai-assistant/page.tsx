@@ -51,9 +51,18 @@ function isValidMonthKey(value: string | null): value is string {
   return typeof value === "string" && MONTH_KEY_PATTERN.test(value);
 }
 
+function previousMonthKey(monthKey: string): string {
+  const year = Number(monthKey.slice(0, 4));
+  const month = Number(monthKey.slice(5, 7));
+  const totalMonths = year * 12 + (month - 1) - 1;
+  return `${String(Math.floor(totalMonths / 12)).padStart(4, "0")}-${String(
+    (totalMonths % 12) + 1
+  ).padStart(2, "0")}`;
+}
+
 function buildSuggestedQuestions(
   monthKey: string,
-  hasMonthlyHistory: boolean
+  hasPreviousMonth: boolean
 ): string[] {
   const monthLabel = formatMonthKeyID(monthKey);
   const questions = [
@@ -62,7 +71,7 @@ function buildSuggestedQuestions(
     `Bagaimana selisih kas ${monthLabel}?`,
     `Berapa total pengeluaran ${monthLabel}?`,
   ];
-  if (hasMonthlyHistory) {
+  if (hasPreviousMonth) {
     questions.push(
       `Bandingkan selisih kas ${monthLabel} dengan bulan sebelumnya`
     );
@@ -152,19 +161,21 @@ export default function AIAssistantPage() {
       buildMonthlyHistory({
         transactions,
         expenses,
-        endMonth: selectedMonth,
+        endMonth: currentMonthKey,
         maxMonths: 12,
       }),
-    [transactions, expenses, selectedMonth]
+    [transactions, expenses, currentMonthKey]
   );
 
   const suggestedQuestions = useMemo(
     () =>
       buildSuggestedQuestions(
         selectedMonth,
-        monthlyHistory.length >= 2
+        monthlyHistory.some(
+          (entry) => entry.month === previousMonthKey(selectedMonth)
+        )
       ),
-    [selectedMonth, monthlyHistory.length]
+    [selectedMonth, monthlyHistory]
   );
 
   const handleMonthChange = (value: string) => {
@@ -207,7 +218,7 @@ export default function AIAssistantPage() {
     const questionHistory = buildMonthlyHistory({
       transactions,
       expenses,
-      endMonth: questionMonth,
+      endMonth: currentMonthKey,
       maxMonths: 12,
     });
 
@@ -232,7 +243,8 @@ export default function AIAssistantPage() {
           min_threshold: i.min_stock_threshold ?? 5,
         })),
         period_status:
-          questionMonth === getCurrentMonthKey() ? "IN_PROGRESS" : "COMPLETED",
+          questionMonth === currentMonthKey ? "IN_PROGRESS" : "COMPLETED",
+        history_in_progress_month: currentMonthKey,
         monthly_history: questionHistory,
       },
     });

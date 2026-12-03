@@ -24,7 +24,7 @@ import {
   validateSaleTransactionInput,
 } from "../src/lib/calculations";
 import { buildMonthlyHistory } from "../src/lib/ai-monthly-history";
-import { formatIDR, getMenuVariantOptions } from "../src/lib/format";
+import { formatIDR, getCurrentMonthKey, getMenuVariantOptions } from "../src/lib/format";
 import {
   isProtectedRoute,
   translateSupabaseAuthError,
@@ -537,6 +537,52 @@ function runTests() {
       `Menu terlaris ${entry.month} harus sama dengan calculateMonthlySummary`
     );
   }
+
+  const calendarHistory = buildMonthlyHistory({
+    transactions: aiHistoryTransactions,
+    expenses: aiHistoryExpenses,
+    endMonth: "2026-12",
+    maxMonths: 12,
+  });
+  assert.equal(calendarHistory.length, 12, "Riwayat AI maksimal 12 bulan");
+  assert.equal(
+    calendarHistory[0].month,
+    "2026-01",
+    "Jendela 12 bulan bergeser mengikuti endMonth"
+  );
+  assert.equal(
+    calendarHistory[calendarHistory.length - 1].month,
+    "2026-12",
+    "Riwayat AI harus berakhir di endMonth, bukan bulan analisis"
+  );
+  const decemberEntry = calendarHistory.find(
+    (entry) => entry.month === "2026-12"
+  );
+  assert.ok(decemberEntry, "Bulan kalender berjalan harus masuk riwayat");
+  assert.equal(decemberEntry.monthly_revenue, 999999);
+  assert.equal(decemberEntry.monthly_expenses, 888888);
+  assert.equal(decemberEntry.transaction_count, 1);
+
+  const runningMonth = getCurrentMonthKey();
+  const runningHistory = buildMonthlyHistory({
+    transactions: [
+      makeAiHistoryTransaction("tx-running", `${runningMonth}-10`, [
+        {
+          id: "item-running",
+          name: "Menu Bulan Berjalan",
+          qty: 1,
+          unitPrice: 12000,
+        },
+      ]),
+    ],
+    expenses: [],
+    endMonth: runningMonth,
+  });
+  assert.equal(
+    runningHistory[runningHistory.length - 1]?.month,
+    runningMonth,
+    "Riwayat AI harus berakhir di bulan kalender berjalan"
+  );
 
   const futureOnlyHistory = buildMonthlyHistory({
     transactions: [
