@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from types import SimpleNamespace
@@ -351,7 +352,7 @@ def test_build_derived_metrics_history_changes_and_rankings() -> None:
     assert september["expenses_change"] == -70000.0
     assert september["expenses_change_percent"] == -87.5
     assert september["net_difference_change"] == -30000.0
-    assert september["net_difference_change_percent"] == -150.0
+    assert september["net_difference_change_percent"] is None
 
     october = history["changes"][2]
     assert october["revenue_change"] == 150000.0
@@ -359,7 +360,7 @@ def test_build_derived_metrics_history_changes_and_rankings() -> None:
     assert october["expenses_change"] == 40000.0
     assert october["expenses_change_percent"] == 400.0
     assert october["net_difference_change"] == 110000.0
-    assert october["net_difference_change_percent"] == 1100.0
+    assert october["net_difference_change_percent"] is None
 
     november = history["changes"][3]
     assert november["previous_month"] is None
@@ -579,6 +580,7 @@ def test_build_derived_metrics_history_in_progress_month_beyond_analysis() -> No
     assert november["is_partial"] is False
     assert november["revenue_change"] == 293000.0
     assert november["net_difference_change"] == -963000.0
+    assert november["net_difference_change_percent"] is None
 
     assert history["best_by_revenue"]["month"] == "2026-11"
     assert history["worst_by_revenue"]["month"] == "2026-10"
@@ -804,13 +806,14 @@ def test_chat_gemini_receives_history_notes_in_derived_metrics(
     )
 
     assert response.status_code == 200
-    assert response.json()["answer"] == answer
+    assert response.json()["answer"].endswith(answer)
 
     texts = [part.text for part in captured["contents"][0].parts]
     derived_text = next(
         text for text in texts if text.startswith("=== DERIVED_METRICS")
     )
     history = json.loads(derived_text.split("\n", 1)[1])["history_metrics"]
+    assert response.json()["answer"] == f"{history['trend_note']} {answer}"
     assert history["trend_note"] == (
         "Baru 2 bulan selesai tersedia (Agustus 2026 sampai September 2026), "
         "sehingga tren belum bisa disimpulkan."
@@ -1356,6 +1359,7 @@ def test_chat_gemini_instruction_uses_indonesian_percent_format(
 
     instruction = captured["config"].system_instruction
     assert "koma gaya Indonesia" in instruction
+    assert "ribuan memakai titik" in instruction
     assert 'contoh "363,91%"' in instruction
     assert 'bukan "363.91 persen"' in instruction
     assert "selalu diakhiri tanda baca" in instruction
@@ -1978,11 +1982,11 @@ def test_chat_fallback_partial_month_beyond_analysis_month() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "SUCCESS"
-    assert "Omzet Desember 2026 adalah Rp0." in body["answer"]
-    assert (
-        "Angka Desember 2026 masih sementara karena bulan berjalan belum "
-        "selesai." in body["answer"]
+    assert body["referenced_metrics"] == ["monthly_history"]
+    assert body["answer"] == (
+        "Belum ada transaksi tercatat untuk Desember 2026 (bulan berjalan)."
     )
+    assert "Rp0" not in body["answer"]
 
 
 def test_chat_fallback_compares_two_explicit_history_months() -> None:
@@ -2112,8 +2116,46 @@ def test_chat_fallback_dec_analysis_with_previous_month_and_no_transactions() ->
     body = response.json()
     assert body["status"] == "SUCCESS"
     assert body["referenced_metrics"] == ["monthly_history"]
-    assert body["answer"] == (
+    assert body["answer"].startswith(
         "Belum ada transaksi tercatat untuk Desember 2026 (bulan berjalan)."
+    )
+    assert (
+        "Bulan lalu, November 2026: omzet Rp363.000, pengeluaran "
+        "Rp1.321.000, selisih kas -Rp958.000." in body["answer"]
+    )
+    assert "Rp0" not in body["answer"]
+
+
+def test_chat_fallback_dec_analysis_missing_previous_month_mentions_range() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "bandingkan dengan bulan lalu",
+            current_month="2026-12",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            monthly_history=[
+                _history_item("2026-10", 70000, 65000, 2),
+                _history_item("2026-12", 0, 0, 0),
+            ],
+            period_status="IN_PROGRESS",
+            history_in_progress_month="2026-12",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["referenced_metrics"] == ["monthly_history"]
+    assert body["answer"].startswith(
+        "Belum ada transaksi tercatat untuk Desember 2026 (bulan berjalan)."
+    )
+    assert "Data November 2026 tidak ada dalam riwayat analisis." in body["answer"]
+    assert (
+        "Data tersedia dari Oktober 2026 sampai Desember 2026 "
+        "(Desember masih berjalan)." in body["answer"]
     )
 
 
@@ -2355,12 +2397,15 @@ def test_chat_fallback_current_month_without_transactions_uses_exact_sentence() 
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "SUCCESS"
-    assert body["answer"] == (
+    # C3-B: pertanyaan satu metrik pada bulan berjalan kini dilayani jalur
+    # langsung, yang menambahkan penutup pilihan standar setelah catatan kosong.
+    assert body["answer"].startswith(
         "Belum ada transaksi tercatat untuk November 2026 (bulan berjalan)."
     )
+    assert body["answer"].count("?") == 1
     assert "Rp0" not in body["answer"]
     assert "periode ini masih berjalan" not in body["answer"]
-    assert body["referenced_metrics"] == ["monthly_revenue"]
+    assert body["referenced_metrics"] == ["monthly_history"]
 
 
 def test_chat_fallback_explicit_current_month_without_transactions_uses_exact_sentence() -> None:
@@ -2480,6 +2525,9 @@ def test_chat_fallback_sign_change_mentions_both_values() -> None:
     assert "menjadi Rp100.000" in body["answer"]
     assert "September 2026" in body["answer"]
     assert "Oktober 2026" in body["answer"]
+    # Tanda berubah dari negatif ke positif, jadi persen tidak dicetak.
+    assert "(-1.100%)" not in body["answer"]
+    assert "%)" not in body["answer"]
 
 
 def test_chat_fallback_net_trend_sign_change_mentions_both_values() -> None:
@@ -2523,6 +2571,29 @@ def test_chat_fallback_null_percent_uses_nominal_only() -> None:
     assert "naik Rp150.000" in body["answer"]
     assert "0%" not in body["answer"]
     assert "None" not in body["answer"]
+
+
+def test_chat_fallback_percent_uses_indonesian_thousands_format() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Bandingkan pengeluaran oktober dan november",
+            current_month="2026-10",
+            monthly_revenue=70000,
+            monthly_expenses=65000,
+            net_difference=5000,
+            transaction_count=2,
+            monthly_history=_extended_history_fixture(),
+            period_status="COMPLETED",
+            history_in_progress_month="2026-12",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "naik Rp1.256.000 (1.932,31%)" in body["answer"]
+    assert "1,932.31%" not in body["answer"]
 
 
 def test_chat_gemini_instruction_includes_history_rules(
@@ -2573,7 +2644,179 @@ def test_chat_gemini_instruction_includes_history_rules(
         "ranking_scope_note, tuliskan kalimat itu PERSIS seperti adanya "
         "(jangan diparafrasekan), lalu lanjutkan jawaban."
     ) in instruction
-    assert len(instruction) <= 7287
+    assert len(instruction) <= 7085
+
+
+def test_chat_gemini_adds_ranking_scope_note_when_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload = _payload(
+        "Omzet paling besar di bulan apa?",
+        monthly_history=_monthly_history_fixture(),
+        period_status="IN_PROGRESS",
+    )
+    note = chat_service.build_derived_metrics(
+        chat_service.ChatContextSummary(**payload["context_summary"])
+    )["history_metrics"]["ranking_scope_note"]
+    assert note is not None
+    answer = "Omzet terbesar ada di Oktober 2026."
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"'
+            + answer
+            + '","referenced_metrics":["monthly_history"]}'
+        ),
+    )
+
+    response = client.post("/api/v1/chat", json=payload)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answer"] == f"{note} {answer}"
+    assert body["answer"].count(note) == 1
+
+
+def test_chat_gemini_does_not_duplicate_standard_notes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    trend_payload = _payload(
+        "Tren omzet gimana?",
+        monthly_history=_monthly_history_fixture()[:2],
+        period_status="COMPLETED",
+    )
+    trend_note = chat_service.build_derived_metrics(
+        chat_service.ChatContextSummary(**trend_payload["context_summary"])
+    )["history_metrics"]["trend_note"]
+    ranking_payload = _payload(
+        "Omzet paling besar di bulan apa?",
+        monthly_history=_monthly_history_fixture(),
+        period_status="IN_PROGRESS",
+    )
+    ranking_note = chat_service.build_derived_metrics(
+        chat_service.ChatContextSummary(**ranking_payload["context_summary"])
+    )["history_metrics"]["ranking_scope_note"]
+    assert trend_note is not None
+    assert ranking_note is not None
+
+    def fake_generate(request, gemini_client, model=None) -> str:
+        note = (
+            trend_note
+            if "tren" in request.question.casefold()
+            else ranking_note
+        )
+        return json.dumps(
+            {
+                "status": "SUCCESS",
+                "answer": f"{note} Jawaban model.",
+                "referenced_metrics": ["monthly_history"],
+            }
+        )
+
+    _use_fake_gemini(monkeypatch, fake_generate)
+    trend_response = client.post("/api/v1/chat", json=trend_payload)
+    ranking_response = client.post("/api/v1/chat", json=ranking_payload)
+
+    assert trend_response.status_code == 200
+    assert (
+        trend_response.json()["answer"] == f"{trend_note} Jawaban model."
+    )
+    assert trend_response.json()["answer"].count(trend_note) == 1
+    assert ranking_response.status_code == 200
+    assert (
+        ranking_response.json()["answer"] == f"{ranking_note} Jawaban model."
+    )
+    assert ranking_response.json()["answer"].count(ranking_note) == 1
+
+
+def test_chat_direct_empty_month_bypasses_gemini_and_logs_rule_direct(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls: list[int] = []
+
+    def fake_generate(request, gemini_client, model=None) -> str:
+        calls.append(1)
+        return (
+            '{"status":"SUCCESS","answer":"Jawaban model.",'
+            '"referenced_metrics":["monthly_history"]}'
+        )
+
+    _use_fake_gemini(monkeypatch, fake_generate)
+    caplog.set_level(logging.INFO, logger="app.services.chat_service")
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "omzet",
+            current_month="2026-12",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            monthly_history=_extended_history_fixture(),
+            period_status="IN_PROGRESS",
+            history_in_progress_month="2026-12",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert calls == []
+    assert body["status"] == "SUCCESS"
+    assert "error_code" not in body
+    assert body["referenced_metrics"] == ["monthly_history"]
+    assert body["answer"].startswith(
+        "Belum ada transaksi tercatat untuk Desember 2026 (bulan berjalan)."
+    )
+    assert (
+        "Bulan lalu, November 2026: omzet Rp363.000, pengeluaran "
+        "Rp1.321.000, selisih kas -Rp958.000." in body["answer"]
+    )
+    assert body["answer"].endswith("?")
+    assert "model=rule-direct" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "bandingkan dengan bulan lalu",
+        "berapa profit bulan ini?",
+        "kasih saran bisnis dong",
+    ],
+)
+def test_chat_direct_empty_month_not_used_for_complex_questions(
+    monkeypatch: pytest.MonkeyPatch, question: str
+) -> None:
+    calls: list[int] = []
+
+    def fake_generate(request, gemini_client, model=None) -> str:
+        calls.append(1)
+        return (
+            '{"status":"SUCCESS","answer":"Jawaban model.",'
+            '"referenced_metrics":["monthly_history"]}'
+        )
+
+    _use_fake_gemini(monkeypatch, fake_generate)
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            question,
+            current_month="2026-12",
+            monthly_revenue=0,
+            monthly_expenses=0,
+            net_difference=0,
+            transaction_count=0,
+            monthly_history=_extended_history_fixture(),
+            period_status="IN_PROGRESS",
+            history_in_progress_month="2026-12",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert calls, question
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == "Jawaban model."
 
 
 def test_chat_fallback_ignores_injected_amount() -> None:
