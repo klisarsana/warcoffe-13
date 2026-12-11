@@ -10,6 +10,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "npx tsx scripts/test-calculations.ts",
+    "test:ai-period": "npx tsx scripts/test-ai-period-resolver.ts",
     "seed": "npx tsx scripts/seed-menu.ts",
     "ai:export-catalog": "npx tsx scripts/export-ai-catalog.ts"
   },
