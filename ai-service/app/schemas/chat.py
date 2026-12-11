@@ -46,6 +46,8 @@ class ChatContextSummary(ChatBaseModel):
     current_month: str = ""
     period_status: Literal["IN_PROGRESS", "COMPLETED"] | None = None
     history_in_progress_month: str | None = None
+    period_source: Literal["explicit", "relative", "sticky", "default"] | None = None
+    period_assumed: bool = False
     monthly_revenue: float = 0.0
     monthly_expenses: float = 0.0
     net_difference: float = 0.0
