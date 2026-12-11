@@ -68,6 +68,33 @@ function writeLocal<T>(key: string, data: T): void {
   }
 }
 
+/**
+ * Supabase (PostgREST) membatasi hasil satu query maksimal 1000 baris secara default.
+ * Helper ini mengambil seluruh baris secara bertahap (paginasi .range) agar data
+ * transaksi/stok yang lebih dari 1000 baris tidak terpotong diam-diam.
+ */
+const PAGE_SIZE = 1000;
+async function fetchAllRows<T extends { id: string }>(
+  table: string,
+  orderColumn: string,
+  ascending: boolean
+): Promise<{ data: T[] | null; error: { message: string } | null }> {
+  if (!supabaseClient) return { data: [], error: null };
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabaseClient
+      .from(table)
+      .select("*")
+      .order(orderColumn, { ascending })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    rows.push(...((data || []) as T[]));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return { data: rows, error: null };
+}
+
 export interface InitialAppData {
   categories: MenuCategory[];
   menuItems: MenuItem[];
@@ -126,19 +153,10 @@ export async function loadAllWarcoffeData(): Promise<InitialAppData> {
           .from("menu_items")
           .select("*")
           .order("id", { ascending: true }),
-        supabaseClient
-          .from("sales_transactions")
-          .select("*")
-          .order("transaction_date", { ascending: false }),
-        supabaseClient.from("sales_transaction_items").select("*"),
-        supabaseClient
-          .from("expenses")
-          .select("*")
-          .order("expense_date", { ascending: false }),
-        supabaseClient
-          .from("stock_movements")
-          .select("*")
-          .order("movement_date", { ascending: false }),
+        fetchAllRows<SalesTransaction>("sales_transactions", "transaction_date", false),
+        fetchAllRows<SalesTransactionItem>("sales_transaction_items", "transaction_id", true),
+        fetchAllRows<ExpenseRecord>("expenses", "expense_date", false),
+        fetchAllRows<StockMovement>("stock_movements", "movement_date", false),
         supabaseClient
           .from("audit_logs")
           .select("*")

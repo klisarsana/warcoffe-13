@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   PlusCircle,
   ArrowRight,
-  Calendar,
   Boxes,
   Info,
 } from "lucide-react";
@@ -31,23 +30,28 @@ import {
   getLowStockMenuItems,
 } from "@/lib/calculations";
 import {
+  createDefaultPeriod,
   formatIDR,
-  formatMonthKeyID,
-  getCurrentMonthKey,
+  formatPeriodID,
+  getPeriodNoun,
+  getPeriodRange,
+  PeriodFilterValue,
 } from "@/lib/format";
+import { PeriodFilter } from "@/components/ui/period-filter";
 
 export default function DashboardPage() {
   const { isLoading, transactions, expenses, menuItems } = useWarcoffe();
-  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey());
+  const [period, setPeriod] = useState<PeriodFilterValue>(() => createDefaultPeriod());
 
   const summary = useMemo(
     () =>
       calculateMonthlySummary({
         transactions,
         expenses,
-        monthKey: selectedMonth,
+        monthKey: period.monthKey,
+        dateRange: getPeriodRange(period),
       }),
-    [transactions, expenses, selectedMonth]
+    [transactions, expenses, period]
   );
 
   const lowStockItems = useMemo(
@@ -91,16 +95,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-white border border-espresso-200 rounded-xl px-3 py-2 shadow-sm">
-            <Calendar className="w-4 h-4 text-caramel-600" />
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              aria-label="Pilih Bulan Ringkasan"
-              className="text-sm font-medium text-espresso-900 bg-transparent focus:outline-none"
-            />
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} className="shadow-sm" />
           <Link
             href="/pos"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-espresso-900 text-cream-50 text-sm font-semibold hover:bg-espresso-800 transition shadow-sm"
@@ -115,7 +110,7 @@ export default function DashboardPage() {
         <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex items-center gap-3 text-xs text-amber-900">
           <Info className="w-4 h-4 text-amber-600 shrink-0" />
           <span>
-            <strong>Label Data Demo/Uji:</strong> Periode bulan ini mencakup transaksi yang ditandai sebagai data <strong>DEMO/UJI</strong>.
+            <strong>Label Data Demo/Uji:</strong> Periode ini mencakup transaksi yang ditandai sebagai data <strong>DEMO/UJI</strong>.
           </span>
         </div>
       )}
@@ -139,7 +134,7 @@ export default function DashboardPage() {
         {/* 2. Current Month Revenue */}
         <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-espresso-600">
-            <span>Pemasukan ({formatMonthKeyID(selectedMonth)})</span>
+            <span>Pemasukan ({formatPeriodID(period)})</span>
             <TrendingUp className="w-4 h-4 text-caramel-600" />
           </div>
           <p className="text-xl font-bold text-emerald-700 mt-2">
@@ -153,7 +148,7 @@ export default function DashboardPage() {
         {/* 3. Current Month Expenses */}
         <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-espresso-600">
-            <span>Pengeluaran ({formatMonthKeyID(selectedMonth)})</span>
+            <span>Pengeluaran ({formatPeriodID(period)})</span>
             <TrendingDown className="w-4 h-4 text-rose-600" />
           </div>
           <p className="text-xl font-bold text-rose-700 mt-2">
@@ -167,7 +162,7 @@ export default function DashboardPage() {
         {/* 4. Net Difference (Not formal accounting profit) */}
         <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-espresso-600">
-            <span>Selisih Bersih Bulanan</span>
+            <span>Selisih Bersih {getPeriodNoun(period)}</span>
             <Wallet className="w-4 h-4 text-espresso-700" />
           </div>
           <p
@@ -192,7 +187,7 @@ export default function DashboardPage() {
             {summary.monthly_transaction_count} Transaksi
           </p>
           <p className="text-xs text-espresso-500 mt-1">
-            Periode {formatMonthKeyID(selectedMonth)}
+            Periode {formatPeriodID(period)}
           </p>
         </div>
       </div>
@@ -204,7 +199,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-bold text-espresso-900">
-                Grafik Tren Penjualan & Pengeluaran ({formatMonthKeyID(selectedMonth)})
+                Grafik Tren Penjualan & Pengeluaran ({formatPeriodID(period)})
               </h2>
               <p className="text-xs text-espresso-500">
                 Perbandingan pemasukan penjualan dan pengeluaran harian yang tercatat
@@ -222,7 +217,7 @@ export default function DashboardPage() {
             <div className="my-auto py-12 px-4 text-center bg-cream-50 rounded-xl border border-dashed border-espresso-200">
               <ReceiptText className="w-8 h-8 text-espresso-400 mx-auto mb-2" />
               <p className="text-sm font-semibold text-espresso-800">
-                Belum Ada Data Transaksi pada {formatMonthKeyID(selectedMonth)}
+                Belum Ada Data Transaksi pada {formatPeriodID(period)}
               </p>
               <p className="text-xs text-espresso-600 max-w-md mx-auto mt-1">
                 Sistem tidak membuat angka penjualan palsu. Silakan catat penjualan melalui halaman Kasir (POS) atau pengeluaran operasional untuk melihat grafik tren.
@@ -284,7 +279,7 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col">
           <div className="mb-4">
             <h2 className="text-base font-bold text-espresso-900">
-              Menu Terlaris ({formatMonthKeyID(selectedMonth)})
+              Menu Terlaris ({formatPeriodID(period)})
             </h2>
             <p className="text-xs text-espresso-500">
               Berdasarkan transaksi penjualan yang benar-benar tercatat

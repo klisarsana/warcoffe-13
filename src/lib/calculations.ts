@@ -16,7 +16,12 @@ import {
   SalesTransaction,
   TopSellingMenuSummary,
 } from "@/types/warcoffe";
-import { getLocalDateKey } from "@/lib/format";
+import {
+  DateRange,
+  getLocalDateKey,
+  getRecordDateKey,
+  parseDateKey,
+} from "@/lib/format";
 
 export interface ValidationResult {
   valid: boolean;
@@ -203,6 +208,152 @@ export function getLowStockMenuItems(menuItems: MenuItem[]): MenuItem[] {
   });
 }
 
+export type TrendBucket = {
+  key: string;
+  label: string;
+  tooltipLabel: string;
+  revenue: number;
+  expenses: number;
+  net_difference: number;
+  transaction_count: number;
+};
+
+const MAX_DAILY_BUCKETS = 45;
+
+/**
+ * Susun data grafik dengan sumbu waktu yang utuh: hari tanpa aktivitas tetap
+ * tampil bernilai 0. Periode lebih dari 45 hari diringkas per bulan.
+ */
+export function buildTrendBuckets(
+  daily: DailyTrendPoint[],
+  range: DateRange,
+  todayKey: string = getLocalDateKey()
+): TrendBucket[] {
+  if (daily.length === 0) return [];
+
+  const firstData = daily[0].date;
+  const lastData = daily[daily.length - 1].date;
+  const lastVisible = todayKey > lastData ? todayKey : lastData;
+  const end = range.end < lastVisible ? range.end : lastVisible;
+  const dayCount =
+    Math.round((parseDateKey(end).getTime() - parseDateKey(range.start).getTime()) / 86_400_000) + 1;
+
+  const emptyBucket = (key: string, label: string, tooltipLabel: string): TrendBucket => ({
+    key,
+    label,
+    tooltipLabel,
+    revenue: 0,
+    expenses: 0,
+    net_difference: 0,
+    transaction_count: 0,
+  });
+
+  if (dayCount > MAX_DAILY_BUCKETS) {
+    const buckets = new Map<string, TrendBucket>();
+    const cursor = parseDateKey(`${firstData.slice(0, 7)}-01`);
+    const endMonth = end.slice(0, 7);
+    while (getLocalDateKey(cursor).slice(0, 7) <= endMonth) {
+      const key = getLocalDateKey(cursor).slice(0, 7);
+      buckets.set(
+        key,
+        emptyBucket(
+          key,
+          new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit" }).format(cursor),
+          new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(cursor)
+        )
+      );
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    for (const point of daily) {
+      const bucket = buckets.get(point.date.slice(0, 7));
+      if (!bucket) continue;
+      bucket.revenue += point.revenue;
+      bucket.expenses += point.expenses;
+      bucket.net_difference += point.net_difference;
+      bucket.transaction_count += point.transaction_count;
+    }
+    return Array.from(buckets.values());
+  }
+
+  const byDate = new Map(daily.map((point) => [point.date, point]));
+  const sameMonth = range.start.slice(0, 7) === end.slice(0, 7);
+  const buckets: TrendBucket[] = [];
+  const cursor = parseDateKey(range.start);
+  for (let i = 0; i < dayCount; i += 1) {
+    const key = getLocalDateKey(cursor);
+    const bucket = emptyBucket(
+      key,
+      sameMonth
+        ? String(cursor.getDate())
+        : new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(cursor),
+      new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(cursor)
+    );
+    const point = byDate.get(key);
+    if (point) {
+      bucket.revenue = point.revenue;
+      bucket.expenses = point.expenses;
+      bucket.net_difference = point.net_difference;
+      bucket.transaction_count = point.transaction_count;
+    }
+    buckets.push(bucket);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return buckets;
+}
+
+export type ExpenseCategorySummary = {
+  category: string;
+  amount: number;
+  count: number;
+  percent: number; // satu desimal, total seluruh baris tepat 100
+};
+
+/**
+ * Rekap pengeluaran per kategori mengikuti urutan `categories`.
+ * Kategori di luar daftar digabung ke kategori terakhir ("Lainnya").
+ */
+export function summarizeExpensesByCategory(
+  expenses: ExpenseRecord[],
+  categories: string[]
+): ExpenseCategorySummary[] {
+  const fallback = categories[categories.length - 1];
+  const totals = new Map<string, { amount: number; count: number }>();
+
+  for (const exp of expenses) {
+    const key = categories.includes(exp.category) ? exp.category : fallback;
+    const entry = totals.get(key) ?? { amount: 0, count: 0 };
+    entry.amount += exp.amount;
+    entry.count += 1;
+    totals.set(key, entry);
+  }
+
+  const rows = categories.flatMap((category) => {
+    const entry = totals.get(category);
+    return entry && entry.amount > 0 ? [{ category, ...entry }] : [];
+  });
+  const grandTotal = rows.reduce((sum, r) => sum + r.amount, 0);
+  if (grandTotal === 0) return [];
+
+  // Metode sisa terbesar agar persentase yang dibulatkan tetap berjumlah 100.
+  const shares = rows.map((r) => (r.amount * 1000) / grandTotal);
+  const tenths = shares.map(Math.floor);
+  const missing = 1000 - tenths.reduce((sum, t) => sum + t, 0);
+  shares
+    .map((share, index) => ({ index, remainder: share - Math.floor(share) }))
+    .sort((a, b) => b.remainder - a.remainder)
+    .slice(0, missing)
+    .forEach(({ index }) => {
+      tenths[index] += 1;
+    });
+
+  return rows.map((r, i) => ({ ...r, percent: tenths[i] / 10 }));
+}
+
 /**
  * Hitung laporan rekapitulasi bulanan dan dashboard dari data transaksi & pengeluaran yang tersimpan.
  */
@@ -210,26 +361,30 @@ export function calculateMonthlySummary(params: {
   transactions: SalesTransaction[];
   expenses: ExpenseRecord[];
   monthKey: string; // YYYY-MM
+  dateRange?: DateRange; // bila diisi, rekap memakai rentang ini (inklusif)
   todayDateKey?: string; // YYYY-MM-DD
 }): MonthlySummaryReport {
   const todayKey = params.todayDateKey ?? getLocalDateKey();
+  const isInPeriod = (dateKey: string) =>
+    params.dateRange
+      ? dateKey >= params.dateRange.start && dateKey <= params.dateRange.end
+      : dateKey.slice(0, 7) === params.monthKey;
 
   // Transaksi hari ini
-  const todayTransactions = params.transactions.filter((tx) => {
-    const txDateKey = tx.transaction_date.slice(0, 10);
-    return txDateKey === todayKey;
-  });
+  const todayTransactions = params.transactions.filter(
+    (tx) => getRecordDateKey(tx.transaction_date) === todayKey
+  );
   const today_revenue = todayTransactions.reduce((sum, tx) => sum + tx.total_amount, 0);
   const today_transaction_count = todayTransactions.length;
 
   // Filter transaksi bulan terpilih
-  const monthTransactions = params.transactions.filter(
-    (tx) => tx.transaction_date.slice(0, 7) === params.monthKey
+  const monthTransactions = params.transactions.filter((tx) =>
+    isInPeriod(getRecordDateKey(tx.transaction_date))
   );
 
   // Filter pengeluaran bulan terpilih
-  const monthExpenses = params.expenses.filter(
-    (exp) => exp.expense_date.slice(0, 7) === params.monthKey
+  const monthExpenses = params.expenses.filter((exp) =>
+    isInPeriod(exp.expense_date.slice(0, 10))
   );
 
   const monthly_revenue = monthTransactions.reduce((sum, tx) => sum + tx.total_amount, 0);
@@ -291,7 +446,7 @@ export function calculateMonthlySummary(params: {
   };
 
   for (const tx of monthTransactions) {
-    const dayKey = tx.transaction_date.slice(0, 10);
+    const dayKey = getRecordDateKey(tx.transaction_date);
     const point = ensureDay(dayKey);
     point.revenue += tx.total_amount;
     point.transaction_count += 1;
