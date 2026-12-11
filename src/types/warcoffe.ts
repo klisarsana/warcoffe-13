@@ -10,6 +10,11 @@
  * - HOT_COLD: Memiliki harga Panas dan Dingin terpisah pada foto menu
  * - UNSPECIFIED: Harga tercatat di foto menu tetapi variasi suhu tidak disebutkan
  */
+import type {
+  AIPeriodMode,
+  AIPeriodSource,
+} from "@/lib/ai-period-resolver";
+
 export type TemperatureMode = "NONE" | "HOT_ONLY" | "HOT_COLD" | "UNSPECIFIED";
 
 export type PaymentMethod = "TUNAI" | "QRIS" | "TRANSFER";
@@ -253,6 +258,11 @@ export interface AIChatMessage {
     endpoint?: string;
     service_status?: string;
     period_month?: string;
+    period_months?: string[];
+    period_mode?: AIPeriodMode;
+    period_source?: AIPeriodSource;
+    period_assumed?: boolean;
+    period_label?: string;
   };
 }
 
@@ -268,6 +278,8 @@ export interface AIChatRequestPayload {
     low_stock_items: Array<{ name: string; current_stock: number; min_threshold: number }>;
     period_status?: "IN_PROGRESS" | "COMPLETED";
     history_in_progress_month?: string;
+    period_source?: AIPeriodSource;
+    period_assumed?: boolean;
     monthly_history?: Array<{
       month: string;
       monthly_revenue: number;
