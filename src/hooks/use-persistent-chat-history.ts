@@ -6,8 +6,32 @@ import type { AIChatMessage } from "@/types/warcoffe";
 const CHAT_MESSAGES_STORAGE_KEY = "warcoffe13:ai-chat:messages:v1";
 const CHAT_MONTH_STORAGE_KEY = "warcoffe13:ai-chat:month:v1";
 const MAX_PERSISTED_MESSAGES = 100;
+const MONTH_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 type ChatRole = AIChatMessage["role"];
+type ChatPeriodMode = NonNullable<AIChatMessage["metadata"]>["period_mode"];
+type ChatPeriodSource = NonNullable<
+  AIChatMessage["metadata"]
+>["period_source"];
+
+function isValidMonthKey(value: unknown): value is string {
+  return typeof value === "string" && MONTH_KEY_PATTERN.test(value);
+}
+
+function isPeriodMode(value: unknown): value is NonNullable<ChatPeriodMode> {
+  return value === "single" || value === "range" || value === "compare";
+}
+
+function isPeriodSource(
+  value: unknown
+): value is NonNullable<ChatPeriodSource> {
+  return (
+    value === "explicit" ||
+    value === "relative" ||
+    value === "sticky" ||
+    value === "default"
+  );
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -49,8 +73,30 @@ function sanitizeMessage(value: unknown): AIChatMessage | null {
     if (typeof value.metadata.service_status === "string") {
       metadata.service_status = value.metadata.service_status;
     }
-    if (typeof value.metadata.period_month === "string") {
+    if (isValidMonthKey(value.metadata.period_month)) {
       metadata.period_month = value.metadata.period_month;
+    }
+    if (Array.isArray(value.metadata.period_months)) {
+      const months = value.metadata.period_months.filter(isValidMonthKey);
+      if (months.length > 0) {
+        metadata.period_months = Array.from(new Set(months)).sort();
+        if (!metadata.period_month) {
+          metadata.period_month =
+            metadata.period_months[metadata.period_months.length - 1];
+        }
+      }
+    }
+    if (isPeriodMode(value.metadata.period_mode)) {
+      metadata.period_mode = value.metadata.period_mode;
+    }
+    if (isPeriodSource(value.metadata.period_source)) {
+      metadata.period_source = value.metadata.period_source;
+    }
+    if (typeof value.metadata.period_assumed === "boolean") {
+      metadata.period_assumed = value.metadata.period_assumed;
+    }
+    if (typeof value.metadata.period_label === "string") {
+      metadata.period_label = value.metadata.period_label;
     }
     if (Object.keys(metadata).length > 0) {
       message.metadata = metadata;
@@ -102,30 +148,16 @@ function persistMessages(messages: AIChatMessage[]): void {
 }
 
 /**
- * Membaca bulan analisis yang pernah disimpan.
- * Belum dipakai oleh halaman; disediakan untuk tahap pemilih bulan berikutnya.
+ * Hapus pilihan bulan lama dari versi halaman yang masih memakai selector.
+ * Pemanggilan aman meskipun key sudah tidak ada.
  */
-export function readPersistedMonth(): string | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    return window.sessionStorage.getItem(CHAT_MONTH_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Menyimpan bulan analisis.
- * Belum dipakai oleh halaman; disediakan untuk tahap pemilih bulan berikutnya.
- */
-export function writePersistedMonth(month: string): void {
+export function clearPersistedMonthSelection(): void {
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.setItem(CHAT_MONTH_STORAGE_KEY, month);
+    window.sessionStorage.removeItem(CHAT_MONTH_STORAGE_KEY);
   } catch {
-    // Penyimpanan tidak wajib berhasil.
+    // Pembersihan bersifat best-effort.
   }
 }
 

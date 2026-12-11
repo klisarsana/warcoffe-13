@@ -16,9 +16,8 @@ import {
 } from "lucide-react";
 import { useWarcoffe } from "@/context/warcoffe-context";
 import {
-  readPersistedMonth,
+  clearPersistedMonthSelection,
   usePersistentChatHistory,
-  writePersistedMonth,
 } from "@/hooks/use-persistent-chat-history";
 import {
   AIChatMessage,
@@ -35,19 +34,27 @@ import {
   calculateMonthlySummary,
   getLowStockMenuItems,
 } from "@/lib/calculations";
-import { buildMonthlyHistory } from "@/lib/ai-monthly-history";
+import {
+  buildMonthlyHistoryForMonths,
+  listAvailableMonthKeys,
+} from "@/lib/ai-monthly-history";
+import {
+  AIPeriod,
+  formatPeriodLabel,
+  getJakartaMonthKey,
+  resolvePeriod,
+} from "@/lib/ai-period-resolver";
 import {
   formatDateID,
   formatIDR,
   formatMonthKeyID,
-  getCurrentMonthKey,
   getLocalDateKey,
 } from "@/lib/format";
 import { EXPENSE_CATEGORIES } from "@/lib/menu-seed-data";
 
 const MONTH_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-function isValidMonthKey(value: string | null): value is string {
+function isValidMonthKey(value: string | null | undefined): value is string {
   return typeof value === "string" && MONTH_KEY_PATTERN.test(value);
 }
 
@@ -79,6 +86,57 @@ function buildSuggestedQuestions(
   return questions;
 }
 
+function findPreviousPeriod(messages: AIChatMessage[]): AIPeriod | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const metadata = messages[index].metadata;
+    if (!metadata) continue;
+
+    if (
+      metadata.period_months &&
+      metadata.period_months.length > 0 &&
+      metadata.period_mode
+    ) {
+      const months = metadata.period_months
+        .filter(isValidMonthKey)
+        .sort();
+      if (months.length === 0) continue;
+      const mode = metadata.period_mode;
+      return {
+        mode,
+        months,
+        primaryMonth: months[months.length - 1],
+        source: metadata.period_source ?? "explicit",
+        assumed: Boolean(metadata.period_assumed),
+        label: metadata.period_label ?? formatPeriodLabel(months, mode),
+      };
+    }
+
+    if (isValidMonthKey(metadata.period_month)) {
+      return {
+        mode: "single",
+        months: [metadata.period_month],
+        primaryMonth: metadata.period_month,
+        source: metadata.period_source ?? "explicit",
+        assumed: Boolean(metadata.period_assumed),
+        label:
+          metadata.period_label ??
+          formatMonthKeyID(metadata.period_month),
+      };
+    }
+  }
+  return null;
+}
+
+function getMessagePeriodLabel(message: AIChatMessage): string | null {
+  if (message.metadata?.period_label) {
+    return message.metadata.period_label;
+  }
+  if (isValidMonthKey(message.metadata?.period_month)) {
+    return formatMonthKeyID(message.metadata.period_month);
+  }
+  return null;
+}
+
 export default function AIAssistantPage() {
   const {
     menuItems,
@@ -99,10 +157,10 @@ export default function AIAssistantPage() {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [chatInput, setChatInput] = useState<string>("");
   const [isChatLoading, setIsChatLoading] = useState<boolean>(false);
-  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
-    getCurrentMonthKey()
-  );
-  const [monthHydrated, setMonthHydrated] = useState<boolean>(false);
+
+  useEffect(() => {
+    clearPersistedMonthSelection();
+  }, []);
 
   useEffect(() => {
     if (activeTab !== "CHAT" || messages.length === 0) return;
@@ -112,23 +170,6 @@ export default function AIAssistantPage() {
 
     container.scrollTop = container.scrollHeight;
   }, [activeTab, messages, isChatLoading, hydrated]);
-
-  useEffect(() => {
-    const current = getCurrentMonthKey();
-    const storedMonth = readPersistedMonth();
-    const nextMonth =
-      isValidMonthKey(storedMonth) && storedMonth <= current
-        ? storedMonth
-        : current;
-
-    setSelectedMonth(nextMonth);
-    setMonthHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!monthHydrated) return;
-    writePersistedMonth(selectedMonth);
-  }, [monthHydrated, selectedMonth]);
 
   // Text-to-Transaction Draft state
   const [rawDraftText, setRawDraftText] = useState<string>("");
@@ -144,46 +185,30 @@ export default function AIAssistantPage() {
     text: string;
   } | null>(null);
 
-  const currentMonthKey = getCurrentMonthKey();
+  const currentMonthKey = getJakartaMonthKey(new Date());
 
-  const monthlySummary = useMemo(
-    () =>
-      calculateMonthlySummary({
-        transactions,
-        expenses,
-        monthKey: selectedMonth,
-      }),
-    [transactions, expenses, selectedMonth]
+  const availableMonths = useMemo(
+    () => listAvailableMonthKeys(transactions, expenses),
+    [transactions, expenses]
   );
 
-  const monthlyHistory = useMemo(
-    () =>
-      buildMonthlyHistory({
-        transactions,
-        expenses,
-        endMonth: currentMonthKey,
-        maxMonths: 12,
-      }),
-    [transactions, expenses, currentMonthKey]
-  );
+  const latestDataMonth = useMemo(() => {
+    const upToCurrent = availableMonths.filter(
+      (month) => month <= currentMonthKey
+    );
+    return upToCurrent.length > 0
+      ? upToCurrent[upToCurrent.length - 1]
+      : currentMonthKey;
+  }, [availableMonths, currentMonthKey]);
 
   const suggestedQuestions = useMemo(
     () =>
       buildSuggestedQuestions(
-        selectedMonth,
-        monthlyHistory.some(
-          (entry) => entry.month === previousMonthKey(selectedMonth)
-        )
+        latestDataMonth,
+        availableMonths.includes(previousMonthKey(latestDataMonth))
       ),
-    [selectedMonth, monthlyHistory]
+    [latestDataMonth, availableMonths]
   );
-
-  const handleMonthChange = (value: string) => {
-    const current = getCurrentMonthKey();
-    setSelectedMonth(
-      isValidMonthKey(value) && value <= current ? value : current
-    );
-  };
 
   const lowStockItems = useMemo(
     () => getLowStockMenuItems(menuItems),
@@ -200,37 +225,55 @@ export default function AIAssistantPage() {
     const trimmed = questionText.trim();
     if (!trimmed || isChatLoading) return;
 
-    const questionMonth = selectedMonth;
+    const now = new Date();
+    const jakartaCurrentMonth = getJakartaMonthKey(now);
+    const resolvedPeriod = resolvePeriod({
+      question: trimmed,
+      now,
+      availableMonths,
+      previous: findPreviousPeriod(messages),
+    });
+    const periodHistory = buildMonthlyHistoryForMonths({
+      transactions,
+      expenses,
+      months: resolvedPeriod.months,
+      maxMonths: 12,
+    });
+    const periodSummary = calculateMonthlySummary({
+      transactions,
+      expenses,
+      monthKey: resolvedPeriod.primaryMonth,
+    });
+    const periodMetadata = {
+      period_month: resolvedPeriod.primaryMonth,
+      period_months: resolvedPeriod.months,
+      period_mode: resolvedPeriod.mode,
+      period_source: resolvedPeriod.source,
+      period_assumed: resolvedPeriod.assumed,
+      period_label: resolvedPeriod.label,
+    };
+
     const userMsg: AIChatMessage = {
       id: `msg-${Date.now()}-user`,
       role: "user",
       content: trimmed,
       created_at: new Date().toISOString(),
-      metadata: {
-        period_month: questionMonth,
-      },
+      metadata: periodMetadata,
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setChatInput("");
     setIsChatLoading(true);
 
-    const questionHistory = buildMonthlyHistory({
-      transactions,
-      expenses,
-      endMonth: currentMonthKey,
-      maxMonths: 12,
-    });
-
     const response = await sendBusinessAssistantQuestion({
       question: trimmed,
       context_summary: {
-        current_month: questionMonth,
-        monthly_revenue: monthlySummary.monthly_revenue,
-        monthly_expenses: monthlySummary.monthly_expenses,
-        net_difference: monthlySummary.net_difference,
-        transaction_count: monthlySummary.monthly_transaction_count,
-        top_selling_items: monthlySummary.top_selling_menus
+        current_month: resolvedPeriod.primaryMonth,
+        monthly_revenue: periodSummary.monthly_revenue,
+        monthly_expenses: periodSummary.monthly_expenses,
+        net_difference: periodSummary.net_difference,
+        transaction_count: periodSummary.monthly_transaction_count,
+        top_selling_items: periodSummary.top_selling_menus
           .slice(0, 5)
           .map((m) => ({
             name: m.menu_name,
@@ -243,9 +286,13 @@ export default function AIAssistantPage() {
           min_threshold: i.min_stock_threshold ?? 5,
         })),
         period_status:
-          questionMonth === currentMonthKey ? "IN_PROGRESS" : "COMPLETED",
-        history_in_progress_month: currentMonthKey,
-        monthly_history: questionHistory,
+          resolvedPeriod.primaryMonth === jakartaCurrentMonth
+            ? "IN_PROGRESS"
+            : "COMPLETED",
+        history_in_progress_month: jakartaCurrentMonth,
+        period_source: resolvedPeriod.source,
+        period_assumed: resolvedPeriod.assumed,
+        monthly_history: periodHistory,
       },
     });
 
@@ -259,7 +306,7 @@ export default function AIAssistantPage() {
       metadata: {
         endpoint: AI_ENDPOINTS.BUSINESS_CHAT,
         service_status: response.status,
-        period_month: questionMonth,
+        ...periodMetadata,
       },
     };
 
@@ -605,32 +652,6 @@ export default function AIAssistantPage() {
             )}
           </div>
 
-          {/* Month Selector */}
-          <div className="px-4 py-2.5 border-b border-espresso-100 bg-cream-50/60 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <label
-                htmlFor="ai-analysis-month"
-                className="text-xs font-semibold text-espresso-800"
-              >
-                Bulan analisis: {formatMonthKeyID(selectedMonth)}
-              </label>
-              {selectedMonth !== currentMonthKey && (
-                <p className="mt-0.5 text-[10px] text-espresso-500">
-                  Stok menipis menunjukkan kondisi saat ini.
-                </p>
-              )}
-            </div>
-            <input
-              id="ai-analysis-month"
-              type="month"
-              value={selectedMonth}
-              max={currentMonthKey}
-              onChange={(e) => handleMonthChange(e.target.value)}
-              disabled={isChatLoading}
-              className="rounded-lg border border-espresso-200 bg-white px-2.5 py-1.5 text-xs font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-caramel-500 disabled:cursor-not-allowed disabled:opacity-60"
-            />
-          </div>
-
           {/* Messages / Empty Conversation State */}
           <div
             ref={messagesContainerRef}
@@ -645,7 +666,13 @@ export default function AIAssistantPage() {
                   Belum Ada Percakapan
                 </h3>
                 <p className="text-xs text-espresso-600 mt-1 leading-relaxed">
-                  Tanyakan performa keuangan dan operasional Warcoffe 13 dalam bahasa sehari-hari. Pertanyaan akan dikirim bersama ringkasan metrik data tersimpan ke layanan FastAPI tim Next-Gen AI Engineer.
+                  Tanyakan performa keuangan dan operasional Warcoffe 13 dalam
+                  bahasa sehari-hari. Sebutkan periode di pertanyaan (misalnya
+                  &ldquo;Oktober 2026&rdquo;, &ldquo;bulan lalu&rdquo;, atau
+                  &ldquo;3 bulan terakhir&rdquo;); jika tidak, sistem memakai
+                  periode pertanyaan sebelumnya atau bulan terakhir yang punya
+                  data. Pertanyaan dikirim bersama ringkasan metrik data
+                  tersimpan ke layanan FastAPI tim Next-Gen AI Engineer.
                 </p>
 
                 <div className="mt-5 w-full">
@@ -697,10 +724,9 @@ export default function AIAssistantPage() {
                             <span>AI Business Assistant</span>
                           </>
                         )}
-                        {msg.metadata?.period_month && (
+                        {getMessagePeriodLabel(msg) && (
                           <span className="ml-auto pl-2 text-[10px] font-medium text-espresso-500">
-                            Periode:{" "}
-                            {formatMonthKeyID(msg.metadata.period_month)}
+                            Periode: {getMessagePeriodLabel(msg)}
                           </span>
                         )}
                       </div>
@@ -1203,10 +1229,14 @@ export default function AIAssistantPage() {
                 Field opsional: <code>period_status</code> berisi{" "}
                 <code>&quot;IN_PROGRESS&quot;</code> untuk bulan berjalan atau{" "}
                 <code>&quot;COMPLETED&quot;</code> untuk bulan yang sudah
-                selesai, dan <code>monthly_history</code> berisi maksimal 12
-                bulan menaik (bulan kosong tetap disertakan dengan nilai 0)
-                untuk perbandingan antarbulan. Payload lama tanpa kedua field
-                tersebut tetap kompatibel.
+                selesai, <code>monthly_history</code> berisi maksimal 12 bulan
+                menaik (bulan kosong tetap disertakan dengan nilai 0) untuk
+                perbandingan antarbulan, serta <code>period_source</code> (
+                <code>explicit</code>, <code>relative</code>,{" "}
+                <code>sticky</code>, <code>default</code>) dan{" "}
+                <code>period_assumed</code> yang menandai periode hasil
+                substitusi otomatis. Payload lama tanpa field-field tersebut
+                tetap kompatibel.
               </p>
             </div>
           </div>

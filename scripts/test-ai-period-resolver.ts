@@ -10,6 +10,11 @@ import {
   AIPeriod,
   resolvePeriod,
 } from "../src/lib/ai-period-resolver";
+import {
+  buildMonthlyHistoryForMonths,
+  listAvailableMonthKeys,
+} from "../src/lib/ai-monthly-history";
+import type { ExpenseRecord, SalesTransaction } from "../src/types/warcoffe";
 
 const NOW_DES = new Date("2026-12-11T03:00:00Z");
 const NOW_NOV = new Date("2026-11-10T03:00:00Z");
@@ -498,6 +503,134 @@ check(
   },
   'relative/range; [2026-10,2026-11]; 2026-11; false; "Okt-Nov 2026"'
 );
+
+function checkHistory(name: string, fn: () => void): void {
+  try {
+    fn();
+    passed += 1;
+    console.log(`✔ ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.error(`✘ ${name}`);
+    console.error(`  ${String(error)}`);
+  }
+}
+
+function monthKeys(startYear: number, startMonth: number, count: number): string[] {
+  const keys: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const total = startYear * 12 + (startMonth - 1) + index;
+    const year = Math.floor(total / 12);
+    const month = (total % 12) + 1;
+    keys.push(`${year}-${String(month).padStart(2, "0")}`);
+  }
+  return keys;
+}
+
+console.log("\nMenjalankan pengujian riwayat bulanan untuk resolver...\n");
+
+const sampleSale: SalesTransaction = {
+  id: "trx-okt",
+  transaction_number: "TRX-2025-10-001",
+  transaction_date: "2025-10-15T10:00:00+07:00",
+  subtotal_amount: 15000,
+  total_amount: 15000,
+  payment_method: "TUNAI",
+  amount_paid: 15000,
+  change_amount: 0,
+  customer_note: "",
+  source: "POS_MANUAL",
+  is_demo: false,
+  items: [
+    {
+      id: "item-okt",
+      transaction_id: "trx-okt",
+      menu_item_id: "menu-kopi",
+      menu_name_snapshot: "Kopi Liong",
+      category_name_snapshot: "Minuman Racikan",
+      variant_label: "Panas",
+      unit_price: 15000,
+      quantity: 1,
+      line_total: 15000,
+    },
+  ],
+  created_at: "2025-10-15T10:00:00+07:00",
+  updated_at: "2025-10-15T10:00:00+07:00",
+};
+
+const sampleExpense: ExpenseRecord = {
+  id: "exp-nov",
+  expense_date: "2026-11-05",
+  description: "Beli gula",
+  category: "Bahan Baku & Kemasan",
+  amount: 5000,
+  note: "",
+  source: "MANUAL",
+  is_demo: false,
+  created_at: "2026-11-05T09:00:00+07:00",
+  updated_at: "2026-11-05T09:00:00+07:00",
+};
+
+checkHistory("40. Daftar bulan tersedia digabung dan unik", () => {
+  const months = listAvailableMonthKeys(
+    [sampleSale, { ...sampleSale, id: "trx-dup" }],
+    [sampleExpense]
+  );
+  assert.deepEqual(months, ["2025-10", "2026-11"]);
+});
+
+checkHistory("41. Riwayat memuat dua bulan berjauhan dalam 12 entri", () => {
+  const history = buildMonthlyHistoryForMonths({
+    transactions: [sampleSale],
+    expenses: [sampleExpense],
+    months: ["2025-10", "2026-11"],
+  });
+  assert.equal(history.length, 12);
+  assert.equal(history[history.length - 1].month, "2026-11");
+  const october = history.find((entry) => entry.month === "2025-10");
+  assert.ok(october);
+  assert.equal(october.monthly_revenue, 15000);
+  const november = history.find((entry) => entry.month === "2026-11");
+  assert.ok(november);
+  assert.equal(november.monthly_expenses, 5000);
+});
+
+checkHistory("42. Bulan yang diminta tetapi kosong tetap muncul nilai 0", () => {
+  const history = buildMonthlyHistoryForMonths({
+    transactions: [sampleSale],
+    expenses: [sampleExpense],
+    months: ["2027-01"],
+  });
+  assert.equal(history.length, 12);
+  const future = history.find((entry) => entry.month === "2027-01");
+  assert.ok(future);
+  assert.equal(future.monthly_revenue, 0);
+  assert.equal(future.monthly_expenses, 0);
+  assert.equal(future.transaction_count, 0);
+});
+
+checkHistory("43. Rentang lebih dari 12 bulan memakai 12 bulan terakhir", () => {
+  const history = buildMonthlyHistoryForMonths({
+    transactions: [sampleSale],
+    expenses: [sampleExpense],
+    months: monthKeys(2025, 1, 24),
+  });
+  assert.equal(history.length, 12);
+  assert.equal(history[0].month, "2026-01");
+  assert.equal(history[11].month, "2026-12");
+});
+
+checkHistory("44. Riwayat tetap mengikuti urutan menaik maksimal 12", () => {
+  const history = buildMonthlyHistoryForMonths({
+    transactions: [sampleSale],
+    expenses: [sampleExpense],
+    months: ["2026-09", "2026-10", "2026-11"],
+  });
+  const months = history.map((entry) => entry.month);
+  assert.deepEqual(months, [...months].sort());
+  assert.ok(history.length <= 12);
+  assert.equal(history[history.length - 1].month, "2026-11");
+});
 
 console.log(`\nSelesai: ${passed} lulus, ${failed} gagal.`);
 if (failed > 0) {

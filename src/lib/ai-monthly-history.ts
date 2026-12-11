@@ -36,6 +36,89 @@ function monthKeyOf(dateValue: string): string {
   return dateValue.slice(0, 7);
 }
 
+function clampMonthLimit(value: number | undefined): number {
+  const requested = value ?? MAX_HISTORY_MONTHS;
+  const finite = Number.isFinite(requested)
+    ? Math.floor(requested)
+    : MAX_HISTORY_MONTHS;
+  return Math.min(Math.max(finite, 1), MAX_HISTORY_MONTHS);
+}
+
+/**
+ * Daftar bulan berurutan yang memiliki transaksi atau pengeluaran.
+ * Nilai tidak valid (termasuk tanggal kosong) diabaikan.
+ */
+export function listAvailableMonthKeys(
+  transactions: SalesTransaction[],
+  expenses: ExpenseRecord[]
+): string[] {
+  const months = new Set<string>();
+  for (const transaction of transactions) {
+    const month = monthKeyOf(transaction.transaction_date);
+    if (isValidMonthKey(month)) months.add(month);
+  }
+  for (const expense of expenses) {
+    const month = monthKeyOf(expense.expense_date);
+    if (isValidMonthKey(month)) months.add(month);
+  }
+  return Array.from(months).sort();
+}
+
+/**
+ * Bangun riwayat bulanan untuk bulan-bulan yang diminta resolver periode.
+ *
+ * Bulan yang diminta selalu disertakan (termasuk bulan kosong/masa depan
+ * dengan nilai 0), lalu ditambah konteks bulan-bulan sebelumnya di sekitar
+ * bulan utama hingga maksimal 12 entri. Ini menjaga perbandingan "bulan lalu"
+ * tetap punya data meskipun periode utamanya bukan bulan berjalan.
+ */
+export function buildMonthlyHistoryForMonths(params: {
+  transactions: SalesTransaction[];
+  expenses: ExpenseRecord[];
+  months: string[];
+  maxMonths?: number;
+}): AIMonthlyHistoryItem[] {
+  const limit = clampMonthLimit(params.maxMonths);
+  const requested = Array.from(
+    new Set(params.months.filter(isValidMonthKey))
+  ).sort();
+
+  if (requested.length === 0) return [];
+
+  const selected = new Set(requested.slice(-limit));
+  const primaryMonth = requested[requested.length - 1];
+  let cursor = primaryMonth;
+  while (selected.size < limit) {
+    selected.add(cursor);
+    cursor = shiftMonth(cursor, -1);
+  }
+
+  return Array.from(selected)
+    .sort()
+    .map((month) => {
+      const summary = calculateMonthlySummary({
+        transactions: params.transactions,
+        expenses: params.expenses,
+        monthKey: month,
+      });
+
+      return {
+        month,
+        monthly_revenue: summary.monthly_revenue,
+        monthly_expenses: summary.monthly_expenses,
+        net_difference: summary.net_difference,
+        transaction_count: summary.monthly_transaction_count,
+        top_selling_items: summary.top_selling_menus
+          .slice(0, 3)
+          .map((menu) => ({
+            name: menu.menu_name,
+            qty: menu.total_quantity_sold,
+            revenue: menu.total_revenue,
+          })),
+      };
+    });
+}
+
 /**
  * Bangun riwayat bulanan untuk konteks AI.
  *
