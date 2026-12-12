@@ -2621,9 +2621,10 @@ def test_chat_gemini_instruction_includes_history_rules(
     assert response.status_code == 200
     instruction = captured["config"].system_instruction
     assert (
-        '"bulan lalu" atau "bulan sebelumnya" berarti bulan kalender tepat '
-        "sebelum current_month" in instruction
+        '"bulan lalu/sebelumnya/kemarin" berarti bulan sebelum current_month'
+        in instruction
     )
+    assert 'period_source="relative" atau "sticky"' in instruction
     assert "Gunakan monthly_history dan HISTORY_METRICS apa adanya" in instruction
     assert "perbandingan antarbulan belum tersedia di analisis ini" in instruction
     assert "sebutkan available_range" in instruction
@@ -3246,3 +3247,120 @@ def test_chat_expense_only_month_is_not_treated_as_empty() -> None:
     assert body["status"] == "SUCCESS"
     assert "Belum ada transaksi tercatat" not in body["answer"]
     assert "Rp25.000" in body["answer"]
+
+
+def test_chat_gemini_relative_source_keeps_final_month(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured = _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Omzet Oktober 2026 adalah '
+            'Rp150.000.","referenced_metrics":["monthly_revenue"]}'
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "kalo bulan lalu brapa?",
+            current_month="2026-11",
+            monthly_revenue=120000,
+            monthly_expenses=40000,
+            net_difference=80000,
+            transaction_count=10,
+            monthly_history=_monthly_history_fixture(),
+            period_status="COMPLETED",
+            period_source="relative",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "Oktober 2026" not in body["answer"]
+    assert "November 2026" in body["answer"]
+    assert "Rp120.000" in body["answer"]
+    assert "error_code" not in body
+
+    texts = [part.text for part in captured["contents"][0].parts]
+    hint = next(text for text in texts if text.startswith("=== PERIODE_FINAL"))
+    assert 'current_month="2026-11"' in hint
+    assert "November 2026" in hint
+    assert "bukan Oktober 2026" in hint
+
+
+def test_chat_fallback_relative_source_keeps_final_month() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "kalo bulan lalu brapa?",
+            current_month="2026-11",
+            monthly_revenue=120000,
+            monthly_expenses=40000,
+            net_difference=80000,
+            transaction_count=10,
+            monthly_history=_monthly_history_fixture(),
+            period_status="COMPLETED",
+            period_source="relative",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "Oktober 2026" not in body["answer"]
+    assert "Omzet November 2026 adalah Rp120.000." in body["answer"]
+
+
+def test_chat_sticky_sequence_after_explicit_month_keeps_final_month(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "kalo oktober?",
+            current_month="2026-10",
+            monthly_revenue=150000,
+            monthly_expenses=50000,
+            net_difference=100000,
+            transaction_count=12,
+            monthly_history=_monthly_history_fixture(),
+            period_status="COMPLETED",
+            period_source="explicit",
+        ),
+    )
+
+    assert first.status_code == 200
+    assert "Oktober 2026" in first.json()["answer"]
+    assert "Rp150.000" in first.json()["answer"]
+
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Omzet September 2026 adalah '
+            'Rp0.","referenced_metrics":["monthly_revenue"]}'
+        ),
+    )
+
+    second = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "kalo bulan lalu brapa?",
+            current_month="2026-10",
+            monthly_revenue=150000,
+            monthly_expenses=50000,
+            net_difference=100000,
+            transaction_count=12,
+            monthly_history=_monthly_history_fixture(),
+            period_status="COMPLETED",
+            period_source="sticky",
+        ),
+    )
+
+    assert second.status_code == 200
+    body = second.json()
+    assert body["status"] == "SUCCESS"
+    assert "September 2026" not in body["answer"]
+    assert "Oktober 2026" in body["answer"]
+    assert "Rp150.000" in body["answer"]
