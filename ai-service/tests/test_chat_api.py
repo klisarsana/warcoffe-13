@@ -31,13 +31,22 @@ def _use_fake_gemini(monkeypatch: pytest.MonkeyPatch, generate) -> None:
     monkeypatch.setattr(chat_service, "_generate_once", fake_generate)
 
 
-def _use_fake_client(monkeypatch: pytest.MonkeyPatch, response_text: str) -> dict:
+def _use_fake_client(
+    monkeypatch: pytest.MonkeyPatch,
+    response_text: str,
+    finish_reason: str | None = None,
+) -> dict:
     """Jalankan _generate_once asli dengan client palsu, tanpa jaringan."""
     captured: dict = {}
 
     class FakeResponse:
         def __init__(self, text: str) -> None:
             self.text = text
+            self.candidates = (
+                [SimpleNamespace(finish_reason=finish_reason)]
+                if finish_reason is not None
+                else []
+            )
 
     class FakeModels:
         def generate_content(self, **kwargs):
@@ -568,8 +577,7 @@ def test_build_derived_metrics_history_in_progress_month_beyond_analysis() -> No
     assert history["completed_months_count"] == 3
     assert history["has_previous_month"] is True
     assert history["available_range_note"] == (
-        "Data tersedia dari September 2026 sampai Desember 2026 "
-        "(Desember masih berjalan)."
+        "Data tersedia dari September 2026 sampai November 2026."
     )
     assert history["ranking_scope_note"] == (
         "Dalam bulan yang tersedia, September 2026 sampai November 2026."
@@ -2045,8 +2053,8 @@ def test_chat_fallback_missing_explicit_comparison_month_mentions_range() -> Non
     assert body["status"] == "SUCCESS"
     assert "Data Mei 2026 tidak ada dalam riwayat analisis." in body["answer"]
     assert (
-        "Data tersedia dari Oktober 2026 sampai Desember 2026 "
-        "(Desember masih berjalan)." in body["answer"]
+        "Data tersedia dari Oktober 2026 sampai November 2026."
+        in body["answer"]
     )
     assert "September" not in body["answer"]
 
@@ -2100,8 +2108,8 @@ def test_chat_fallback_missing_month_note_includes_partial_month() -> None:
     assert body["status"] == "SUCCESS"
     assert "Data Mei 2026 tidak ada dalam riwayat analisis." in body["answer"]
     assert (
-        "Data tersedia dari Oktober 2026 sampai Desember 2026 "
-        "(Desember masih berjalan)." in body["answer"]
+        "Data tersedia dari Oktober 2026 sampai November 2026."
+        in body["answer"]
     )
 
 
@@ -2163,8 +2171,8 @@ def test_chat_fallback_dec_analysis_missing_previous_month_mentions_range() -> N
     )
     assert "Data November 2026 tidak ada dalam riwayat analisis." in body["answer"]
     assert (
-        "Data tersedia dari Oktober 2026 sampai Desember 2026 "
-        "(Desember masih berjalan)." in body["answer"]
+        "Data tersedia dari Oktober 2026 sampai Oktober 2026."
+        in body["answer"]
     )
 
 
@@ -2802,7 +2810,7 @@ def test_chat_direct_empty_month_not_used_for_complex_questions(
     def fake_generate(request, gemini_client, model=None) -> str:
         calls.append(1)
         return (
-            '{"status":"SUCCESS","answer":"Jawaban model.",'
+            '{"status":"SUCCESS","answer":"Jawaban model yang cukup panjang.",'
             '"referenced_metrics":["monthly_history"]}'
         )
 
@@ -2826,7 +2834,7 @@ def test_chat_direct_empty_month_not_used_for_complex_questions(
     body = response.json()
     assert calls, question
     assert body["status"] == "SUCCESS"
-    assert body["answer"] == "Jawaban model."
+    assert body["answer"] == "Jawaban model yang cukup panjang."
 
 
 def test_chat_fallback_ignores_injected_amount() -> None:
@@ -3612,3 +3620,232 @@ def test_chat_legacy_range_total_uses_named_month_span() -> None:
         "(pengeluaran lebih besar)."
     )
     assert "Rp9.999.999" not in body["answer"]
+
+
+def _past_empty_month_context(**overrides) -> dict:
+    values = _context(
+        current_month="2026-10",
+        monthly_revenue=0,
+        monthly_expenses=0,
+        net_difference=0,
+        transaction_count=0,
+        monthly_history=[
+            _history_item("2026-09", 150000, 50000, 5),
+            _history_item("2026-10", 0, 0, 0),
+            _history_item("2026-11", 100000, 40000, 4),
+        ],
+        period_status="COMPLETED",
+        history_in_progress_month="2026-11",
+    )
+    values.update(overrides)
+    return values
+
+
+def _future_month_context(**overrides) -> dict:
+    values = _context(
+        current_month="2027-01",
+        monthly_revenue=0,
+        monthly_expenses=0,
+        net_difference=0,
+        transaction_count=0,
+        monthly_history=[
+            _history_item("2026-12", 120000, 40000, 10),
+            _history_item("2027-01", 0, 0, 0),
+        ],
+        period_status="COMPLETED",
+        history_in_progress_month="2026-12",
+    )
+    values.update(overrides)
+    return values
+
+
+def test_chat_past_empty_month_uses_standard_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "Berapa omzet Oktober 2026?",
+            "context_summary": _past_empty_month_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == "Belum ada data tercatat untuk Oktober 2026."
+    assert "Rp0" not in body["answer"]
+
+
+def test_chat_future_month_uses_not_started_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "Berapa omzet Januari 2027?",
+            "context_summary": _future_month_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Januari 2027 belum berjalan, jadi belum ada data."
+    )
+    assert "Rp0" not in body["answer"]
+
+
+def test_chat_empty_month_with_expense_only_answers_normally() -> None:
+    context = _past_empty_month_context(
+        monthly_expenses=5000,
+        net_difference=-5000,
+        transaction_count=1,
+        monthly_history=[
+            _history_item("2026-09", 150000, 50000, 5),
+            _history_item("2026-10", 0, 5000, 1),
+            _history_item("2026-11", 100000, 40000, 4),
+        ],
+    )
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "Berapa pengeluaran Oktober 2026?",
+            "context_summary": context,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "Pengeluaran Oktober 2026 adalah Rp5.000." in body["answer"]
+    assert "Belum ada data tercatat" not in body["answer"]
+
+
+def test_chat_gemini_empty_month_sentence_is_guaranteed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Omzet Oktober 2026 adalah Rp0.",'
+            '"referenced_metrics":["monthly_revenue"]}'
+        ),
+        finish_reason="STOP",
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "Berapa omzet Oktober 2026?",
+            "context_summary": _past_empty_month_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == "Belum ada data tercatat untuk Oktober 2026."
+    assert "Rp0" not in body["answer"]
+
+
+def test_chat_available_range_uses_months_with_transactions() -> None:
+    empty_months = [
+        _history_item(f"2026-{month:02d}", 0, 0, 0)
+        for month in range(1, 9)
+    ]
+    context = chat_service.ChatContextSummary(
+        **_context(
+            current_month="2026-12",
+            monthly_history=empty_months
+            + [
+                _history_item("2026-09", 100000, 50000, 4),
+                _history_item("2026-10", 120000, 40000, 5),
+                _history_item("2026-11", 90000, 30000, 3),
+                _history_item("2026-12", 80000, 20000, 2),
+            ],
+            period_status="COMPLETED",
+        )
+    )
+
+    metrics = chat_service.build_derived_metrics(context)["history_metrics"]
+
+    assert metrics["available_range"] == {
+        "start_month": "2026-09",
+        "start_month_label": "September 2026",
+        "end_month": "2026-12",
+        "end_month_label": "Desember 2026",
+    }
+    assert metrics["available_range_note"] == (
+        "Data tersedia dari September 2026 sampai Desember 2026."
+    )
+
+
+def test_chat_gemini_short_answer_falls_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Omzet Rp0.",'
+            '"referenced_metrics":["monthly_revenue"]}'
+        ),
+        finish_reason="STOP",
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa omzet bulan ini?"),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["error_code"] == "LLM_FALLBACK"
+    assert "Omzet November 2026 adalah Rp150.000." in body["answer"]
+    assert body["answer"] != "Omzet Rp0."
+
+
+def test_chat_gemini_non_stop_finish_reason_falls_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Omzet November 2026 adalah '
+            'Rp150.000.","referenced_metrics":["monthly_revenue"]}'
+        ),
+        finish_reason="MAX_TOKENS",
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa omzet bulan ini?"),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["error_code"] == "LLM_FALLBACK"
+    assert "Omzet November 2026 adalah Rp150.000." in body["answer"]
+
+
+def test_chat_gemini_stop_finish_reason_is_accepted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Omzet November 2026 adalah '
+            'Rp150.000.","referenced_metrics":["monthly_revenue"]}'
+        ),
+        finish_reason="STOP",
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa omzet bulan ini?"),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "error_code" not in body
+    assert "Omzet November 2026 adalah Rp150.000." in body["answer"]

@@ -632,6 +632,76 @@ checkHistory("44. Riwayat tetap mengikuti urutan menaik maksimal 12", () => {
   assert.equal(history[history.length - 1].month, "2026-11");
 });
 
+check(
+  "45. Tiga bulan ini berarti tiga bulan selesai sebelum bulan berjalan",
+  {
+    question: "3 bulan ini",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/range; [2026-09,2026-10,2026-11]; 2026-11; false; "Sep-Nov 2026"'
+);
+
+check(
+  "46. Tiga bulan ini dalam kata",
+  {
+    question: "tiga bulan ini",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/range; [2026-09,2026-10,2026-11]; 2026-11; false; "Sep-Nov 2026"'
+);
+
+check(
+  "47. Dua bulan belakangan tetap rentang selesai",
+  {
+    question: "2 bulan belakangan",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/range; [2026-10,2026-11]; 2026-11; false; "Okt-Nov 2026"'
+);
+
+check(
+  "48. Tiga bulan kemarin berarti tiga bulan selesai",
+  {
+    question: "3 bulan kemarin",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/range; [2026-09,2026-10,2026-11]; 2026-11; false; "Sep-Nov 2026"'
+);
+
+check(
+  "49. Tiga bulan lalu berarti tiga bulan selesai",
+  {
+    question: "3 bulan lalu",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/range; [2026-09,2026-10,2026-11]; 2026-11; false; "Sep-Nov 2026"'
+);
+
+check(
+  "50. Pertanyaan rugi dengan 3 bulan ini memakai rentang selesai",
+  {
+    question: "apakah kita rugi di 3 bulan ini?",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/range; [2026-09,2026-10,2026-11]; 2026-11; false; "Sep-Nov 2026"'
+);
+
+check(
+  "51. Bulan ini tanpa angka tetap bulan berjalan",
+  {
+    question: "bulan ini",
+    now: NOW_DES,
+    availableMonths: D4,
+  },
+  'relative/single; [2026-12]; 2026-12; false; "Desember 2026"'
+);
+
 console.log(`\nSelesai: ${passed} lulus, ${failed} gagal.`);
 if (failed > 0) {
   process.exitCode = 1;
