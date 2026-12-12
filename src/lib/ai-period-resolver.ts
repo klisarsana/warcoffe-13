@@ -116,7 +116,7 @@ const EXPLICIT_MONTH_PATTERN = new RegExp(
 );
 
 const MONTH_RANGE_PATTERN = new RegExp(
-  `\\b(\\d{1,2}|${NUMBER_WORD_PATTERN})\\s+bulan\\s+(?:terakhir|belakangan)\\b`,
+  `\\b(\\d{1,2}|${NUMBER_WORD_PATTERN})\\s+bulan\\s+(?:terakhir|belakangan|ini|kemarin|lalu)\\b`,
   "gi"
 );
 
@@ -382,7 +382,7 @@ function resolveRelative(
   availableMonths: string[],
   currentMonthKey: string
 ): AIPeriod | null {
-  const matches: RelativeMention[] = [];
+  let matches: RelativeMention[] = [];
 
   const currentPattern = new RegExp(CURRENT_MONTH_PATTERN.source, "gi");
   let match: RegExpExecArray | null;
@@ -436,6 +436,19 @@ function resolveRelative(
       end: match.index + match[0].length,
     });
   }
+
+  // "3 bulan ini/kemarin/lalu" juga cocok dengan pola "bulan ini/kemarin/lalu".
+  // Buang kecocokan tunggal yang berada di dalam rentang berangka.
+  matches = matches.filter(
+    (match) =>
+      !matches.some(
+        (outer) =>
+          outer !== match &&
+          outer.isRange &&
+          outer.index <= match.index &&
+          match.end <= outer.end
+      )
+  );
 
   if (matches.length === 0) return null;
 

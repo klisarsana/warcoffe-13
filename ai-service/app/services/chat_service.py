@@ -29,6 +29,7 @@ _RETRY_TIMEOUT_SECONDS = 3.0
 # Sisakan waktu untuk menyusun fallback aturan dan menulis respons HTTP.
 _BUDGET_SAFETY_SECONDS = 0.25
 _MIN_REMAINING_SECONDS = 2.0
+_MIN_GEMINI_ANSWER_LENGTH = 20
 
 _MONTH_NAMES_ID = (
     "Januari",
@@ -367,6 +368,45 @@ def _partial_month_key(context: ChatContextSummary) -> str | None:
     return None
 
 
+def _current_month_reference(context: ChatContextSummary) -> str | None:
+    """Bulan berjalan menurut payload; dipakai untuk mendeteksi bulan masa depan."""
+    candidates = (
+        context.history_in_progress_month,
+        context.current_month if context.period_status == "IN_PROGRESS" else None,
+        context.current_month,
+    )
+    for candidate in candidates:
+        if candidate and _parse_period(candidate) is not None:
+            return candidate
+    return None
+
+
+def _month_is_future(month_key: str, context: ChatContextSummary) -> bool:
+    reference = _current_month_reference(context)
+    if reference is None or _parse_period(month_key) is None:
+        return False
+    return month_key > reference
+
+
+def _month_without_data_sentence(
+    month_key: str, context: ChatContextSummary
+) -> str:
+    label = _month_label(month_key)
+    if _month_is_future(month_key, context):
+        return f"{label} belum berjalan, jadi belum ada data."
+    return f"Belum ada data tercatat untuk {label}."
+
+
+def _history_with_data(context: ChatContextSummary) -> list[Any]:
+    return [
+        item
+        for item in context.monthly_history
+        if int(item.transaction_count) > 0
+        or float(item.monthly_revenue) != 0
+        or float(item.monthly_expenses) != 0
+    ]
+
+
 def _completed_history(context: ChatContextSummary) -> list[Any]:
     partial_month = _partial_month_key(context)
     if partial_month is None:
@@ -562,7 +602,7 @@ def _ranking_scope_note(context: ChatContextSummary) -> str | None:
 
 
 def _available_range_note(context: ChatContextSummary) -> str | None:
-    history = context.monthly_history
+    history = _history_with_data(context)
     if not history:
         return None
     note = (
@@ -887,14 +927,15 @@ def build_derived_metrics(context: ChatContextSummary) -> dict[str, Any]:
             "change_percent": _round_metric(percent),
         }
 
+    active_history = _history_with_data(context)
     available_range = (
         {
-            "start_month": history[0].month,
-            "start_month_label": _month_label(history[0].month),
-            "end_month": history[-1].month,
-            "end_month_label": _month_label(history[-1].month),
+            "start_month": active_history[0].month,
+            "start_month_label": _month_label(active_history[0].month),
+            "end_month": active_history[-1].month,
+            "end_month_label": _month_label(active_history[-1].month),
         }
-        if history
+        if active_history
         else None
     )
     trend = {
@@ -1107,7 +1148,7 @@ def _single_relative_period_reference(question: str) -> str | None:
 
 
 def _history_range_text(context: ChatContextSummary) -> str:
-    history = context.monthly_history
+    history = _history_with_data(context)
     if not history:
         return ""
     return (
@@ -1172,7 +1213,17 @@ def _history_item_by_month(
     )
 
 
+def _empty_history_item_answer(
+    month_key: str, context: ChatContextSummary
+) -> str:
+    if month_key == _partial_month_key(context):
+        return _empty_month_note(month_key)
+    return _month_without_data_sentence(month_key, context)
+
+
 def _missing_month_answer(month_key: str, context: ChatContextSummary) -> str:
+    if _month_is_future(month_key, context):
+        return _month_without_data_sentence(month_key, context)
     note = _available_range_note(context)
     message = (
         f"Data {_month_label(month_key)} tidak ada dalam riwayat analisis."
@@ -1255,11 +1306,8 @@ def _history_value_answer(
     ):
         return _no_transaction_answer(context)
 
-    if (
-        item.month == _partial_month_key(context)
-        and _history_item_is_empty(item)
-    ):
-        return _empty_month_note(item.month)
+    if _history_item_is_empty(item):
+        return _empty_history_item_answer(item.month, context)
 
     if not metrics:
         metrics = ["monthly_revenue", "monthly_expenses", "net_difference"]
@@ -1327,6 +1375,9 @@ def _history_comparison_answer(
     ):
         return _no_transaction_answer(context)
 
+    if _history_item_is_empty(target):
+        return _empty_history_item_answer(target.month, context)
+
     base = history_by_month.get(base_key) if base_key else None
     if base is None or base.month == target.month:
         previous_key = _previous_month_key(target.month)
@@ -1343,6 +1394,9 @@ def _history_comparison_answer(
         and _is_current_month_without_transactions(context)
     ):
         return _no_transaction_answer(context)
+
+    if _history_item_is_empty(base):
+        return _empty_history_item_answer(base.month, context)
 
     if not metrics:
         metrics = ["monthly_revenue", "monthly_expenses", "net_difference"]
@@ -1757,6 +1811,55 @@ def _ensure_final_period_consistency(
     )
     corrected = build_fallback_response(request)
     return corrected.model_copy(update={"error_code": None})
+
+
+def _empty_month_answer_for_request(request: ChatRequest) -> str | None:
+    context = request.context_summary
+    if _asks_for_comparison(request.question):
+        return None
+    if _asks_for_range_total(request.question, context):
+        return None
+    if _is_monthly_trend_question(request.question):
+        return None
+    if _is_ranking_question(request.question):
+        return None
+    target_key = _month_key_from_question(request.question, context)
+    if target_key is None:
+        return None
+    item = _history_item_by_month(context, target_key)
+    if item is not None:
+        if _history_item_is_empty(item):
+            return _empty_history_item_answer(target_key, context)
+        return None
+    if (
+        target_key == context.current_month
+        and _is_current_month_without_transactions(context)
+    ):
+        return _no_transaction_answer(context)
+    if _month_is_future(target_key, context):
+        return _month_without_data_sentence(target_key, context)
+    return None
+
+
+def _ensure_empty_month_answer(
+    request: ChatRequest, response: ChatResponse
+) -> ChatResponse:
+    if response.error_code is not None:
+        return response
+    answer = _empty_month_answer_for_request(request)
+    if answer is None or answer in response.answer:
+        return response
+    logger.warning(
+        "Jawaban Gemini tidak memakai kalimat bulan tanpa data; memakai "
+        "jawaban deterministik"
+    )
+    return response.model_copy(
+        update={
+            "status": "SUCCESS",
+            "answer": answer,
+            "referenced_metrics": ["monthly_history"],
+        }
+    )
 
 
 def _ensure_range_totals(
@@ -2213,6 +2316,16 @@ def _thinking_level_for_model(model: str):
     return types.ThinkingLevel.LOW
 
 
+def _finish_reason_name(response: Any) -> str | None:
+    candidates = getattr(response, "candidates", None) or []
+    if not candidates:
+        return None
+    reason = getattr(candidates[0], "finish_reason", None)
+    if reason is None:
+        return None
+    return getattr(reason, "name", str(reason)).upper()
+
+
 def _generate_once(
     request: ChatRequest,
     client: Any,
@@ -2242,6 +2355,11 @@ def _generate_once(
         contents=_build_contents(request),
         config=config,
     )
+    finish_reason = _finish_reason_name(response)
+    if finish_reason not in (None, "STOP"):
+        raise _InvalidGeminiResponse(
+            f"finish_reason Gemini bukan STOP: {finish_reason}"
+        )
     text = getattr(response, "text", None)
     if not text or not text.strip():
         raise _InvalidGeminiResponse("Gemini mengembalikan respons kosong")
@@ -2257,6 +2375,8 @@ def _validate_gemini_output(raw: str) -> ChatResponse:
     answer = output.answer.strip()
     if not answer:
         raise _InvalidGeminiResponse("answer Gemini kosong")
+    if len(answer) < _MIN_GEMINI_ANSWER_LENGTH:
+        raise _InvalidGeminiResponse("answer Gemini terlalu pendek")
 
     unknown_metrics = [
         metric
@@ -2601,6 +2721,7 @@ def answer_business_question(request: ChatRequest) -> ChatResponse:
     response = _ensure_range_totals(
         request.question, request.context_summary, response
     )
+    response = _ensure_empty_month_answer(request, response)
     response = _ensure_period_assumed_note(request.context_summary, response)
 
     duration_ms = int((time.monotonic() - started) * 1000)

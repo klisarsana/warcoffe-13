@@ -73,8 +73,8 @@ class Settings:
     gemini_total_budget_seconds: float = _env_float(
         "GEMINI_TOTAL_BUDGET_SECONDS", 10.0
     )
-    # 512 cukup untuk jawaban 2-3 kalimat + JSON; thinking ikut dihitung.
-    gemini_max_output_tokens: int = _env_int("GEMINI_MAX_OUTPUT_TOKENS", 512)
+    # Jawaban + JSON + token berpikir; 1024 mencegah output terpotong.
+    gemini_max_output_tokens: int = _env_int("GEMINI_MAX_OUTPUT_TOKENS", 1024)
 
     data_dir: Path = _env_path("AI_DATA_DIR", BASE_DIR / "data")
     model_dir: Path = _env_path("AI_MODEL_DIR", BASE_DIR / "models")
