@@ -124,6 +124,15 @@ def _extended_history_fixture() -> list[dict]:
     ]
 
 
+def _range_history_fixture() -> list[dict]:
+    return [
+        _history_item("2026-08", 0, 9999999, 0),
+        _history_item("2026-09", 0, 10519400, 0),
+        _history_item("2026-10", 0, 10622100, 0),
+        _history_item("2026-11", 0, 3026300, 0),
+    ]
+
+
 def _sentences(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
 
@@ -3364,3 +3373,242 @@ def test_chat_sticky_sequence_after_explicit_month_keeps_final_month(
     assert "September 2026" not in body["answer"]
     assert "Oktober 2026" in body["answer"]
     assert "Rp150.000" in body["answer"]
+
+
+def _range_context(**overrides) -> dict:
+    values = _context(
+        current_month="2026-11",
+        monthly_revenue=0,
+        monthly_expenses=3026300,
+        net_difference=-3026300,
+        transaction_count=0,
+        monthly_history=_range_history_fixture(),
+        period_status="COMPLETED",
+        period_mode="range",
+        period_months=["2026-09", "2026-10", "2026-11"],
+    )
+    values.update(overrides)
+    return values
+
+
+def test_build_derived_metrics_range_totals_three_months() -> None:
+    context = chat_service.ChatContextSummary(**_range_context())
+
+    totals = chat_service.build_derived_metrics(context)["range_totals"]
+
+    assert totals is not None
+    assert totals["months"] == ["2026-09", "2026-10", "2026-11"]
+    assert totals["month_count"] == 3
+    assert totals["completed_month_count"] == 3
+    assert totals["partial_months"] == []
+    assert totals["range_label"] == "September-November 2026"
+    assert totals["total_income"] == 0
+    assert totals["total_expense"] == 24167800
+    assert totals["total_net_difference"] == -24167800
+    assert totals["summary_sentence"] == (
+        "Total selisih kas September-November 2026 adalah -Rp24.167.800 "
+        "(pengeluaran lebih besar)."
+    )
+    assert totals["partial_note"] is None
+
+
+def test_build_derived_metrics_range_totals_two_months() -> None:
+    context = chat_service.ChatContextSummary(
+        **_range_context(
+            current_month="2026-10",
+            period_months=["2026-09", "2026-10"],
+        )
+    )
+
+    totals = chat_service.build_derived_metrics(context)["range_totals"]
+
+    assert totals is not None
+    assert totals["month_count"] == 2
+    assert totals["total_expense"] == 21141500
+    assert totals["total_net_difference"] == -21141500
+    assert totals["range_label"] == "September-Oktober 2026"
+
+
+def test_build_derived_metrics_range_totals_marks_in_progress_month() -> None:
+    context = chat_service.ChatContextSummary(
+        **_range_context(
+            current_month="2026-12",
+            monthly_expenses=1000000,
+            net_difference=-1000000,
+            monthly_history=[
+                _history_item("2026-10", 0, 10622100, 0),
+                _history_item("2026-11", 0, 3026300, 0),
+                _history_item("2026-12", 0, 1000000, 0),
+            ],
+            period_status="IN_PROGRESS",
+            period_months=["2026-10", "2026-11", "2026-12"],
+        )
+    )
+
+    totals = chat_service.build_derived_metrics(context)["range_totals"]
+
+    assert totals is not None
+    assert totals["month_count"] == 3
+    assert totals["completed_month_count"] == 2
+    assert totals["partial_months"] == ["2026-12"]
+    assert totals["partial_note"] == (
+        "Angka Desember 2026 masih sementara karena bulan berjalan belum selesai."
+    )
+    assert totals["total_net_difference"] == -14648400
+
+
+def test_chat_fallback_range_total_uses_selected_months() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total selisih kas September sampai November",
+            "context_summary": _range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Total selisih kas September-November 2026 adalah -Rp24.167.800 "
+        "(pengeluaran lebih besar)."
+    )
+    assert "Rp9.999.999" not in body["answer"]
+
+
+def test_chat_range_total_honors_explicit_question_months() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total selisih kas Oktober dan November",
+            "context_summary": _range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Total selisih kas Oktober-November 2026 adalah -Rp13.648.400 "
+        "(pengeluaran lebih besar)."
+    )
+
+
+def test_chat_range_profit_question_uses_total_cash_difference() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total rugi September sampai November",
+            "context_summary": _range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "Total selisih kas September-November 2026" in body["answer"]
+    assert "-Rp24.167.800" in body["answer"]
+    assert "laba bersih" not in body["answer"].casefold()
+
+
+def test_chat_gemini_range_total_is_guaranteed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured = _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Selisih kas November 2026 adalah '
+            '-Rp3.026.300.","referenced_metrics":["net_difference"]}'
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total selisih kas September sampai November",
+            "context_summary": _range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Total selisih kas September-November 2026 adalah -Rp24.167.800 "
+        "(pengeluaran lebih besar)."
+    )
+    assert "-Rp3.026.300" not in body["answer"]
+
+    texts = [part.text for part in captured["contents"][0].parts]
+    hint = next(text for text in texts if text.startswith("=== RANGE_TOTALS"))
+    assert "-Rp24.167.800" in hint
+    assert "bukan bulan terakhir" in hint
+
+
+def test_chat_single_month_total_ignores_range_totals() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total selisih kas November 2026",
+            "context_summary": _range_context(
+                period_mode="single",
+                period_months=["2026-11"],
+            ),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "Selisih kas November 2026 adalah -Rp3.026.300." in body["answer"]
+    assert "Total selisih kas" not in body["answer"]
+
+    context = chat_service.ChatContextSummary(
+        **_range_context(
+            period_mode="single",
+            period_months=["2026-11"],
+        )
+    )
+    assert chat_service.build_derived_metrics(context)["range_totals"] is None
+
+
+def _legacy_range_context(**overrides) -> dict:
+    values = _range_context(**overrides)
+    values.pop("period_mode", None)
+    values.pop("period_months", None)
+    return values
+
+
+def test_chat_legacy_single_month_total_is_not_aggregated() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total selisih kas November 2026",
+            "context_summary": _legacy_range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert "Selisih kas November 2026 adalah -Rp3.026.300." in body["answer"]
+    assert "Total selisih kas" not in body["answer"]
+
+
+def test_chat_legacy_range_total_uses_named_month_span() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total selisih kas September sampai November",
+            "context_summary": _legacy_range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Total selisih kas September-November 2026 adalah -Rp24.167.800 "
+        "(pengeluaran lebih besar)."
+    )
+    assert "Rp9.999.999" not in body["answer"]

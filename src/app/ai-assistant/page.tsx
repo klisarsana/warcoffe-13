@@ -292,6 +292,8 @@ export default function AIAssistantPage() {
         history_in_progress_month: jakartaCurrentMonth,
         period_source: resolvedPeriod.source,
         period_assumed: resolvedPeriod.assumed,
+        period_months: resolvedPeriod.months,
+        period_mode: resolvedPeriod.mode,
         monthly_history: periodHistory,
       },
     });
