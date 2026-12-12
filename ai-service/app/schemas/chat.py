@@ -48,6 +48,8 @@ class ChatContextSummary(ChatBaseModel):
     history_in_progress_month: str | None = None
     period_source: Literal["explicit", "relative", "sticky", "default"] | None = None
     period_assumed: bool = False
+    period_months: list[str] = Field(default_factory=list)
+    period_mode: Literal["single", "range", "compare"] | None = None
     monthly_revenue: float = 0.0
     monthly_expenses: float = 0.0
     net_difference: float = 0.0
@@ -63,6 +65,18 @@ class ChatContextSummary(ChatBaseModel):
             return None
         normalized = value.strip()
         return normalized if _is_valid_month_key(normalized) else None
+
+    @field_validator("period_months")
+    @classmethod
+    def _normalize_period_months(cls, items: list[str]) -> list[str]:
+        valid_items = sorted(
+            {
+                item.strip()
+                for item in items
+                if isinstance(item, str) and _is_valid_month_key(item.strip())
+            }
+        )
+        return valid_items[-12:]
 
     @field_validator("monthly_history")
     @classmethod

@@ -280,6 +280,8 @@ export interface AIChatRequestPayload {
     history_in_progress_month?: string;
     period_source?: AIPeriodSource;
     period_assumed?: boolean;
+    period_months?: string[];
+    period_mode?: AIPeriodMode;
     monthly_history?: Array<{
       month: string;
       monthly_revenue: number;

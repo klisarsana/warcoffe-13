@@ -577,6 +577,173 @@ def _available_range_note(context: ChatContextSummary) -> str | None:
     return note + "."
 
 
+def _history_month_keys(context: ChatContextSummary) -> list[str]:
+    return sorted(
+        {
+            item.month
+            for item in context.monthly_history
+            if _parse_period(item.month) is not None
+        }
+    )
+
+
+def _range_months_from_question(
+    question: str,
+    context: ChatContextSummary,
+    explicit_keys: list[str],
+) -> list[str]:
+    """Untuk payload lama, pakai bulan yang disebut atau rentang di antaranya."""
+    if len(explicit_keys) < 2:
+        return explicit_keys
+    normalized = question.casefold()
+    if not any(
+        separator in normalized
+        for separator in ("sampai", "hingga", "s/d", "sd", "s.d.")
+    ):
+        return explicit_keys
+    first, last = explicit_keys[0], explicit_keys[-1]
+    span = [
+        item.month
+        for item in context.monthly_history
+        if first <= item.month <= last
+    ]
+    return span if len(span) >= 2 else explicit_keys
+
+
+def _range_selection(
+    context: ChatContextSummary, question: str | None = None
+) -> list[str] | None:
+    """Tentukan bulan yang dijumlahkan; None berarti bukan pertanyaan rentang."""
+    if context.period_mode == "single":
+        return None
+    normalized = question.casefold() if question is not None else ""
+    explicit_keys: list[str] = []
+    if question is not None:
+        explicit_keys = _month_keys_from_question(question, context)
+        if len(explicit_keys) == 1:
+            return None
+        if "bulan ini" in normalized:
+            return None
+        if _single_relative_period_reference(question) is not None:
+            return None
+
+    if len(explicit_keys) >= 2:
+        return sorted(
+            set(_range_months_from_question(question, context, explicit_keys))
+        )
+    selected = sorted(
+        {
+            month
+            for month in context.period_months
+            if _parse_period(month) is not None
+        }
+    )
+    if len(selected) >= 2:
+        return selected
+
+    if question is not None and not _is_range_context(context):
+        if not any(
+            keyword in normalized
+            for keyword in ("keseluruhan", "seluruh", "semua bulan", "semua data")
+        ):
+            return None
+
+    history_keys = _history_month_keys(context)
+    return history_keys if len(history_keys) >= 2 else None
+
+
+def _months_are_consecutive(month_keys: list[str]) -> bool:
+    return all(
+        _previous_month_key(current) == previous
+        for previous, current in zip(month_keys, month_keys[1:])
+    )
+
+
+def _range_label(month_keys: list[str]) -> str:
+    if len(month_keys) == 1:
+        return _month_label(month_keys[0])
+    first, last = month_keys[0], month_keys[-1]
+    if _months_are_consecutive(month_keys):
+        if first[:4] == last[:4]:
+            return f"{_month_name(first)}-{_month_label(last)}"
+        return f"{_month_label(first)}-{_month_label(last)}"
+    labels = [_month_label(month) for month in month_keys]
+    if len(labels) == 2:
+        return f"{labels[0]} dan {labels[1]}"
+    return f"{', '.join(labels[:-1])}, dan {labels[-1]}"
+
+
+def _range_partial_note(partial_months: list[str]) -> str | None:
+    if not partial_months:
+        return None
+    labels = ", ".join(_month_label(month) for month in partial_months)
+    return (
+        f"Angka {labels} masih sementara karena bulan berjalan belum selesai."
+    )
+
+
+def _build_range_totals(
+    context: ChatContextSummary, question: str | None = None
+) -> dict[str, Any] | None:
+    month_keys = _range_selection(context, question)
+    if month_keys is None or len(month_keys) < 2:
+        return None
+    history_by_month = {item.month: item for item in context.monthly_history}
+    selected = [
+        history_by_month[month] for month in month_keys if month in history_by_month
+    ]
+    if len(selected) < 2:
+        return None
+
+    partial_month = _partial_month_key(context)
+    partial_months = [
+        item.month for item in selected if item.month == partial_month
+    ]
+    completed_months = [
+        item.month for item in selected if item.month != partial_month
+    ]
+    total_income = round(
+        sum(float(item.monthly_revenue) for item in selected), 2
+    )
+    total_expense = round(
+        sum(float(item.monthly_expenses) for item in selected), 2
+    )
+    total_net = round(
+        sum(float(item.net_difference) for item in selected), 2
+    )
+    label = _range_label([item.month for item in selected])
+    if total_net < 0:
+        summary = (
+            f"Total selisih kas {label} adalah {_format_rupiah(total_net)} "
+            "(pengeluaran lebih besar)."
+        )
+    elif total_net > 0:
+        summary = (
+            f"Total selisih kas {label} adalah {_format_rupiah(total_net)} "
+            "(pemasukan lebih besar)."
+        )
+    else:
+        summary = (
+            f"Total selisih kas {label} adalah {_format_rupiah(total_net)}."
+        )
+    return {
+        "months": [item.month for item in selected],
+        "month_count": len(selected),
+        "completed_month_count": len(completed_months),
+        "completed_months": completed_months,
+        "partial_months": partial_months,
+        "range_label": label,
+        "total_income": total_income,
+        "total_expense": total_expense,
+        "total_net_difference": total_net,
+        "total_transactions": sum(
+            int(item.transaction_count) for item in selected
+        ),
+        "summary_sentence": summary,
+        "partial_note": _range_partial_note(partial_months),
+    }
+
+
 def build_derived_metrics(context: ChatContextSummary) -> dict[str, Any]:
     """Hitung metrik turunan di kode agar LLM tidak menghitung ulang."""
     revenue = float(context.monthly_revenue)
@@ -742,6 +909,7 @@ def build_derived_metrics(context: ChatContextSummary) -> dict[str, Any]:
             if context.period_status is None
             else context.period_status == "IN_PROGRESS"
         ),
+        "range_totals": _build_range_totals(context),
         "calendar_days_in_period": days,
         "average_revenue_per_transaction": _round_metric(average_per_transaction),
         "expense_to_revenue_ratio_percent": _round_metric(expense_ratio),
@@ -789,6 +957,70 @@ def _asks_for_unsupported_data(question: str) -> bool:
 def _asks_for_profit(question: str) -> bool:
     normalized = question.casefold()
     return any(keyword in normalized for keyword in _PROFIT_KEYWORDS)
+
+
+_RANGE_TOTAL_KEYWORDS = (
+    "total",
+    "keseluruhan",
+    "seluruh",
+    "akumulasi",
+    "jumlahkan",
+    "gabungan",
+)
+
+
+def _asks_for_range_total(
+    question: str, context: ChatContextSummary
+) -> bool:
+    if _build_range_totals(context, question) is None:
+        return False
+    normalized = question.casefold()
+    if any(keyword in normalized for keyword in _RANGE_TOTAL_KEYWORDS):
+        return True
+    if _asks_for_comparison(question):
+        return False
+    return _is_range_context(context) and _asks_for_profit(question)
+
+
+def _is_range_context(context: ChatContextSummary) -> bool:
+    if context.period_mode in ("range", "compare"):
+        return True
+    if context.period_mode == "single":
+        return False
+    return len(context.period_months) >= 2
+
+
+def _range_total_answer(
+    question: str, context: ChatContextSummary
+) -> str | None:
+    totals = _build_range_totals(context, question)
+    if totals is None or not _asks_for_range_total(question, context):
+        return None
+    metrics = _detect_metrics(question)
+    label = totals["range_label"]
+    sentences: list[str] = []
+    if "monthly_revenue" in metrics:
+        sentences.append(
+            f"Total omzet {label} adalah "
+            f"{_format_rupiah(float(totals['total_income']))}."
+        )
+    if "monthly_expenses" in metrics:
+        sentences.append(
+            f"Total pengeluaran {label} adalah "
+            f"{_format_rupiah(float(totals['total_expense']))}."
+        )
+    if "transaction_count" in metrics:
+        sentences.append(
+            f"Total transaksi {label} adalah "
+            f"{int(totals['total_transactions'])} transaksi."
+        )
+    summary = str(totals["summary_sentence"])
+    if summary not in sentences:
+        sentences.append(summary)
+    partial_note = totals["partial_note"]
+    if partial_note:
+        sentences.append(str(partial_note))
+    return " ".join(sentences)
 
 
 def _month_key_from_match(
@@ -1527,6 +1759,37 @@ def _ensure_final_period_consistency(
     return corrected.model_copy(update={"error_code": None})
 
 
+def _ensure_range_totals(
+    question: str, context: ChatContextSummary, response: ChatResponse
+) -> ChatResponse:
+    totals = _build_range_totals(context, question)
+    if totals is None or not _asks_for_range_total(question, context):
+        return response
+    summary = str(totals["summary_sentence"])
+    partial_note = totals["partial_note"]
+    if summary not in response.answer:
+        answer = _range_total_answer(question, context)
+        if answer is None:
+            return response
+        logger.warning(
+            "Jawaban Gemini tidak memakai total rentang; memakai jawaban "
+            "deterministik"
+        )
+        return response.model_copy(
+            update={
+                "status": "SUCCESS",
+                "answer": answer,
+                "referenced_metrics": ["monthly_history"],
+                "error_code": None,
+            }
+        )
+    if partial_note and str(partial_note) not in response.answer:
+        return response.model_copy(
+            update={"answer": f"{response.answer} {partial_note}"}
+        )
+    return response
+
+
 def _asks_for_advice(question: str) -> bool:
     normalized = question.casefold()
     return any(keyword in normalized for keyword in _ADVICE_KEYWORDS)
@@ -1536,6 +1799,8 @@ def _direct_empty_month_response(
     request: ChatRequest,
 ) -> ChatResponse | None:
     context = request.context_summary
+    if _range_total_answer(request.question, context) is not None:
+        return None
     if not _is_current_month_without_transactions(context):
         return None
     if _asks_for_history(request.question, context):
@@ -1668,6 +1933,21 @@ def build_fallback_response(
                 "unsupported",
             ),
             referenced_metrics=metrics,
+            error_code=error_code,
+        )
+
+    range_answer = _range_total_answer(
+        request.question, request.context_summary
+    )
+    if range_answer is not None:
+        logger.info(
+            "Chat fallback dipakai (error_code=%s) untuk total rentang",
+            error_code,
+        )
+        return ChatResponse(
+            status="SUCCESS",
+            answer=range_answer,
+            referenced_metrics=["monthly_history"],
             error_code=error_code,
         )
 
@@ -1852,6 +2132,23 @@ def _final_period_hint(request: ChatRequest) -> str | None:
     )
 
 
+def _range_totals_hint(request: ChatRequest) -> str | None:
+    totals = _build_range_totals(
+        request.context_summary, request.question
+    )
+    if totals is None or not _asks_for_range_total(
+        request.question, request.context_summary
+    ):
+        return None
+    hint = (
+        "Gunakan range_totals, bukan bulan terakhir. Salin kalimat ini PERSIS: "
+        f"{totals['summary_sentence']}"
+    )
+    if totals["partial_note"]:
+        hint += f" Sertakan juga: {totals['partial_note']}"
+    return hint
+
+
 def _build_contents(request: ChatRequest) -> list[Any]:
     from google.genai import types
 
@@ -1877,6 +2174,11 @@ def _build_contents(request: ChatRequest) -> list[Any]:
     if period_hint is not None:
         parts.append(
             types.Part(text=f"=== PERIODE_FINAL (WAJIB) ===\n{period_hint}")
+        )
+    range_hint = _range_totals_hint(request)
+    if range_hint is not None:
+        parts.append(
+            types.Part(text=f"=== RANGE_TOTALS (WAJIB) ===\n{range_hint}")
         )
     parts.extend(
         [
@@ -2296,6 +2598,9 @@ def answer_business_question(request: ChatRequest) -> ChatResponse:
         response = build_fallback_response(request)
 
     response = _ensure_final_period_consistency(request, response)
+    response = _ensure_range_totals(
+        request.question, request.context_summary, response
+    )
     response = _ensure_period_assumed_note(request.context_summary, response)
 
     duration_ms = int((time.monotonic() - started) * 1000)
