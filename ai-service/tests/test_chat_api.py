@@ -256,12 +256,14 @@ def test_chat_profit_explains_missing_hpp_and_offers_selisih_kas() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "SUCCESS"
-    assert "tidak bisa dihitung" in body["answer"]
-    assert "harga pokok" in body["answer"]
-    assert "biaya bahan per menu" in body["answer"]
-    assert "selisih kas" in body["answer"]
-    assert "Rp105.000" in body["answer"]
-    assert "November 2026" in body["answer"]
+    assert body["answer"] == (
+        "Laba bersih tidak bisa dihitung karena data harga pokok dan nilai "
+        "stok bahan belum tersedia. Ukuran terdekat adalah selisih kas. "
+        "Secara kas, Warcoffe 13 untung Rp105.000 pada November 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
+    )
+    assert "Rp0" not in body["answer"]
     assert "maaf" not in body["answer"].casefold()
     assert body["referenced_metrics"] == [
         "monthly_revenue",
@@ -1302,14 +1304,153 @@ def test_chat_gemini_instruction_handles_empty_low_stock(
     assert 'tanpa "tidak ada data"' in instruction
 
 
+def test_chat_cash_profit_positive_uses_untung_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa untung bulan ini?"),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 untung Rp105.000 pada November 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
+    )
+    assert "tidak bisa dihitung" not in body["answer"]
+
+
+def test_chat_cash_profit_negative_uses_rugi_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Apakah kita rugi bulan ini?",
+            monthly_revenue=45000,
+            monthly_expenses=150000,
+            net_difference=-105000,
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 rugi Rp105.000 pada November 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
+    )
+
+
+def test_chat_cash_profit_zero_uses_impas_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Bagaimana laba bulan ini?",
+            monthly_revenue=100000,
+            monthly_expenses=100000,
+            net_difference=0,
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, pemasukan dan pengeluaran Warcoffe 13 pada November 2026 "
+        "impas. Ini selisih kas, bukan laba bersih akuntansi, karena data harga "
+        "pokok dan nilai stok bahan belum tersedia."
+    )
+
+
+def test_chat_cash_profit_in_progress_adds_temporary_note() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Berapa untung bulan ini?",
+            period_status="IN_PROGRESS",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 untung Rp105.000 pada November 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum "
+        "tersedia. Angka November 2026 masih sementara karena bulan berjalan "
+        "belum selesai."
+    )
+
+
+def test_chat_cash_profit_explicit_month_uses_month_values() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload(
+            "Apakah kita rugi Oktober 2026?",
+            current_month="2026-10",
+            monthly_revenue=70000,
+            monthly_expenses=65000,
+            net_difference=5000,
+            transaction_count=2,
+            monthly_history=_extended_history_fixture(),
+            period_status="COMPLETED",
+            history_in_progress_month="2026-12",
+        ),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 untung Rp5.000 pada Oktober 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
+    )
+
+
+def test_chat_gemini_cash_profit_answer_is_guaranteed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Menurut data, bulan ini positif.",'
+            '"referenced_metrics":["monthly_revenue","net_difference"]}'
+        ),
+        finish_reason="STOP",
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json=_payload("Berapa untung bulan ini?"),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 untung Rp105.000 pada November 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
+    )
+    assert "Menurut data" not in body["answer"]
+    assert body["referenced_metrics"] == [
+        "monthly_revenue",
+        "net_difference",
+    ]
+
+
 def test_chat_gemini_instruction_explains_profit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     answer = (
-        "Laba bersih tidak bisa dihitung karena data harga pokok dan biaya "
-        "bahan per menu tidak tersedia. Ukuran terdekat adalah selisih kas: "
-        "pemasukan Rp150.000 dikurangi pengeluaran Rp45.000 = Rp105.000 untuk "
-        "November 2026."
+        "Laba bersih tidak bisa dihitung karena data harga pokok dan nilai "
+        "stok bahan belum tersedia. Ukuran terdekat adalah selisih kas. "
+        "Secara kas, Warcoffe 13 untung Rp105.000 pada November 2026 "
+        "(pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
     )
     captured = _use_fake_client(
         monkeypatch,
@@ -2084,6 +2225,10 @@ def test_chat_fallback_profit_comparison_uses_two_explicit_months() -> None:
     assert "selisih kas" in answer.lower()
     assert "Rp5.000 pada Oktober 2026" in answer
     assert "-Rp958.000 pada November 2026" in answer
+    assert (
+        "Ini selisih kas, bukan laba bersih akuntansi, karena data harga pokok "
+        "dan nilai stok bahan belum tersedia." in answer
+    )
     assert "Desember" not in answer
 
 
@@ -2214,6 +2359,10 @@ def test_chat_fallback_profit_history_starts_with_hpp_then_selisih_kas() -> None
     assert answer.index("harga pokok") < answer.index("Selisih kas")
     assert "Oktober 2026" in answer
     assert "Rp100.000" in answer
+    assert (
+        "Ini selisih kas, bukan laba bersih akuntansi, karena data harga pokok "
+        "dan nilai stok bahan belum tersedia." in answer
+    )
 
 
 def test_chat_fallback_ranking_requires_two_completed_months() -> None:
@@ -3502,7 +3651,7 @@ def test_chat_range_total_honors_explicit_question_months() -> None:
     )
 
 
-def test_chat_range_profit_question_uses_total_cash_difference() -> None:
+def test_chat_range_profit_question_uses_cash_basis_sentence() -> None:
     response = client.post(
         "/api/v1/chat",
         json={
@@ -3514,9 +3663,167 @@ def test_chat_range_profit_question_uses_total_cash_difference() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "SUCCESS"
-    assert "Total selisih kas September-November 2026" in body["answer"]
-    assert "-Rp24.167.800" in body["answer"]
-    assert "laba bersih" not in body["answer"].casefold()
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 rugi Rp24.167.800 pada September-November "
+        "2026 (pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba "
+        "bersih akuntansi, karena data harga pokok dan nilai stok bahan belum "
+        "tersedia."
+    )
+    assert "Total selisih kas" not in body["answer"]
+    assert "Rp9.999.999" not in body["answer"]
+
+
+def _positive_range_context(**overrides) -> dict:
+    values = _range_context(
+        current_month="2026-11",
+        monthly_revenue=150000,
+        monthly_expenses=50000,
+        net_difference=100000,
+        transaction_count=4,
+        monthly_history=[
+            _history_item("2026-09", 100000, 50000, 2),
+            _history_item("2026-10", 200000, 50000, 3),
+            _history_item("2026-11", 150000, 50000, 4),
+        ],
+        period_status="COMPLETED",
+    )
+    values.update(overrides)
+    return values
+
+
+def _break_even_range_context(**overrides) -> dict:
+    values = _range_context(
+        current_month="2026-11",
+        monthly_revenue=25000,
+        monthly_expenses=25000,
+        net_difference=0,
+        transaction_count=4,
+        monthly_history=[
+            _history_item("2026-09", 100000, 100000, 2),
+            _history_item("2026-10", 50000, 50000, 3),
+            _history_item("2026-11", 25000, 25000, 4),
+        ],
+        period_status="COMPLETED",
+    )
+    values.update(overrides)
+    return values
+
+
+def test_chat_range_profit_positive_uses_cash_total() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "apakah kita untung September sampai November?",
+            "context_summary": _positive_range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 untung Rp300.000 pada September-November "
+        "2026 (pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba "
+        "bersih akuntansi, karena data harga pokok dan nilai stok bahan belum "
+        "tersedia."
+    )
+
+
+def test_chat_range_profit_zero_uses_impas_sentence() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "apakah kita untung September sampai November?",
+            "context_summary": _break_even_range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, pemasukan dan pengeluaran Warcoffe 13 pada "
+        "September-November 2026 impas. Ini selisih kas, bukan laba bersih "
+        "akuntansi, karena data harga pokok dan nilai stok bahan belum tersedia."
+    )
+
+
+def test_chat_range_profit_in_progress_adds_temporary_note() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total rugi September sampai November",
+            "context_summary": _range_context(
+                period_status="IN_PROGRESS",
+                history_in_progress_month="2026-11",
+            ),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 rugi Rp24.167.800 pada September-November "
+        "2026 (pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba "
+        "bersih akuntansi, karena data harga pokok dan nilai stok bahan belum "
+        "tersedia. Angka November 2026 masih sementara karena bulan berjalan "
+        "belum selesai."
+    )
+
+
+def test_chat_range_laba_bersih_is_rejected_but_offers_cash_total() -> None:
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total laba bersih September sampai November",
+            "context_summary": _range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Laba bersih tidak bisa dihitung karena data harga pokok dan nilai "
+        "stok bahan belum tersedia. Ukuran terdekat adalah selisih kas. "
+        "Secara kas, Warcoffe 13 rugi Rp24.167.800 pada September-November "
+        "2026 (pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba "
+        "bersih akuntansi, karena data harga pokok dan nilai stok bahan belum "
+        "tersedia."
+    )
+
+
+def test_chat_gemini_range_profit_answer_is_guaranteed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_client(
+        monkeypatch,
+        (
+            '{"status":"SUCCESS","answer":"Total selisih kas September-November '
+            '2026 adalah -Rp24.167.800 (pengeluaran lebih besar).",'
+            '"referenced_metrics":["monthly_history"]}'
+        ),
+        finish_reason="STOP",
+    )
+
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "total rugi September sampai November",
+            "context_summary": _range_context(),
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "SUCCESS"
+    assert body["answer"] == (
+        "Secara kas, Warcoffe 13 rugi Rp24.167.800 pada September-November "
+        "2026 (pemasukan dikurangi pengeluaran). Ini selisih kas, bukan laba "
+        "bersih akuntansi, karena data harga pokok dan nilai stok bahan belum "
+        "tersedia."
+    )
 
 
 def test_chat_gemini_range_total_is_guaranteed(

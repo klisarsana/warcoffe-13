@@ -211,6 +211,16 @@ _PROFIT_HISTORY_INTRO = (
     "biaya bahan per menu tidak tersedia. Ukuran terdekat adalah selisih kas."
 )
 
+_CASH_BASIS_DISCLAIMER = (
+    "Ini selisih kas, bukan laba bersih akuntansi, karena data harga pokok "
+    "dan nilai stok bahan belum tersedia."
+)
+
+_PROFIT_BERSIH_REJECTION = (
+    "Laba bersih tidak bisa dihitung karena data harga pokok dan nilai stok "
+    "bahan belum tersedia. Ukuran terdekat adalah selisih kas."
+)
+
 _IDENTITY_KEYWORDS = (
     "kamu ai",
     "kamu itu ai",
@@ -1037,6 +1047,8 @@ def _range_total_answer(
     totals = _build_range_totals(context, question)
     if totals is None or not _asks_for_range_total(question, context):
         return None
+    if _asks_for_profit(question):
+        return _range_profit_answer(question, totals)
     metrics = _detect_metrics(question)
     label = totals["range_label"]
     sentences: list[str] = []
@@ -1608,7 +1620,9 @@ def _build_history_fallback(
             "ini."
         )
         if _asks_for_profit(question):
-            answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+            answer = (
+                f"{_PROFIT_HISTORY_INTRO} {answer} {_CASH_BASIS_DISCLAIMER}"
+            )
         metrics = (
             ["current_month"] if context.current_month.strip() else None
         )
@@ -1658,14 +1672,18 @@ def _build_history_fallback(
             highest=ranking_high and not ranking_low,
         )
         if profit:
-            answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+            answer = (
+                f"{_PROFIT_HISTORY_INTRO} {answer} {_CASH_BASIS_DISCLAIMER}"
+            )
         return answer, ["monthly_history"]
 
     if "tren" in normalized:
         metric = _history_metric(question, profit=profit)
         answer = _trend_answer(context, metric)
         if profit:
-            answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+            answer = (
+                f"{_PROFIT_HISTORY_INTRO} {answer} {_CASH_BASIS_DISCLAIMER}"
+            )
         return answer, ["monthly_history"]
 
     if comparison:
@@ -1682,14 +1700,20 @@ def _build_history_fallback(
             if previous_text:
                 answer = f"{answer} {previous_text}"
             if profit:
-                answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+                answer = (
+                    f"{_PROFIT_HISTORY_INTRO} {answer} "
+                    f"{_CASH_BASIS_DISCLAIMER}"
+                )
             return answer, ["monthly_history"]
         if len(explicit_keys) >= 2:
             target_key, base_key = explicit_keys[0], explicit_keys[1]
             if _history_item_by_month(context, base_key) is None:
                 answer = _missing_month_answer(base_key, context)
                 if profit:
-                    answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+                    answer = (
+                    f"{_PROFIT_HISTORY_INTRO} {answer} "
+                    f"{_CASH_BASIS_DISCLAIMER}"
+                )
                 return answer, ["monthly_history"]
         elif target_key is None:
             completed = _completed_history(context)
@@ -1699,7 +1723,10 @@ def _build_history_fallback(
                     "perlu minimal dua bulan selesai."
                 )
                 if profit:
-                    answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+                    answer = (
+                    f"{_PROFIT_HISTORY_INTRO} {answer} "
+                    f"{_CASH_BASIS_DISCLAIMER}"
+                )
                 return answer, ["monthly_history"]
             target_key = completed[-2].month
             base_key = completed[-1].month
@@ -1710,14 +1737,17 @@ def _build_history_fallback(
             context, target_key, base_key, history_metrics
         )
         if profit:
-            answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+            answer = (
+                f"{_PROFIT_HISTORY_INTRO} {answer} {_CASH_BASIS_DISCLAIMER}"
+            )
         return answer, ["monthly_history"]
 
     if target_key is not None:
-        history_metrics = ["net_difference"] if profit else metrics
-        answer = _history_value_answer(context, target_key, history_metrics)
         if profit:
-            answer = f"{_PROFIT_HISTORY_INTRO} {answer}"
+            return _history_profit_answer(question, context, target_key), [
+                "monthly_history"
+            ]
+        answer = _history_value_answer(context, target_key, metrics)
         return answer, ["monthly_history"]
 
     range_text = _history_range_text(context)
@@ -1963,20 +1993,174 @@ def _is_greeting(question: str) -> bool:
     )
 
 
-def _profit_answer(context: ChatContextSummary) -> str:
+def _asks_for_laba_bersih(question: str) -> bool:
+    normalized = question.casefold()
+    return any(
+        phrase in normalized
+        for phrase in ("laba bersih", "laba-rugi bersih", "laba rugi bersih")
+    )
+
+
+def _cash_profit_sentence(net_difference: float, period: str) -> str:
+    net = float(net_difference)
+    if net < 0:
+        return (
+            f"Secara kas, Warcoffe 13 rugi {_format_rupiah(abs(net))} pada "
+            f"{period} (pemasukan dikurangi pengeluaran)."
+        )
+    if net > 0:
+        return (
+            f"Secara kas, Warcoffe 13 untung {_format_rupiah(net)} pada "
+            f"{period} (pemasukan dikurangi pengeluaran)."
+        )
+    return (
+        "Secara kas, pemasukan dan pengeluaran Warcoffe 13 pada "
+        f"{period} impas."
+    )
+
+
+def _cash_profit_parts(
+    question: str,
+    net_difference: float,
+    period: str,
+    partial_note: str | None = None,
+) -> list[str]:
+    parts: list[str] = []
+    if _asks_for_laba_bersih(question):
+        parts.append(_PROFIT_BERSIH_REJECTION)
+    parts.append(_cash_profit_sentence(net_difference, period))
+    parts.append(_CASH_BASIS_DISCLAIMER)
+    if partial_note:
+        parts.append(partial_note)
+    return parts
+
+
+def _cash_profit_answer(
+    question: str,
+    net_difference: float,
+    period: str,
+    partial_note: str | None = None,
+) -> str:
+    return " ".join(
+        _cash_profit_parts(question, net_difference, period, partial_note)
+    )
+
+
+def _profit_answer(context: ChatContextSummary, question: str = "") -> str:
     if _is_current_month_without_transactions(context):
         return _no_transaction_answer(context)
-    period = _period_label(context)
-    answer = (
-        "Laba atau rugi bersih tidak bisa dihitung karena data harga pokok dan "
-        "biaya bahan per menu tidak tersedia. Ukuran terdekat adalah selisih kas: "
-        f"pemasukan {_format_rupiah(context.monthly_revenue)} dikurangi "
-        f"pengeluaran {_format_rupiah(context.monthly_expenses)} = "
-        f"{_format_rupiah(context.net_difference)} untuk {period}."
+    partial_note = (
+        _partial_history_note(context, (context.current_month,)).strip() or None
     )
-    return answer + _partial_history_note(
-        context, (context.current_month,)
+    return _cash_profit_answer(
+        question,
+        float(context.net_difference),
+        _period_label(context),
+        partial_note,
     )
+
+
+def _history_profit_answer(
+    question: str, context: ChatContextSummary, target_key: str
+) -> str:
+    item = _history_item_by_month(context, target_key)
+    if item is None:
+        if target_key == context.current_month:
+            return _profit_answer(context, question)
+        return _missing_month_answer(target_key, context)
+    if _history_item_is_empty(item):
+        return _empty_history_item_answer(target_key, context)
+    partial_note = _partial_history_note(context, (item.month,)).strip() or None
+    return _cash_profit_answer(
+        question,
+        float(item.net_difference),
+        _month_label(item.month),
+        partial_note,
+    )
+
+
+def _range_profit_answer(question: str, totals: dict[str, Any]) -> str:
+    partial_note = totals["partial_note"]
+    return _cash_profit_answer(
+        question,
+        float(totals["total_net_difference"]),
+        str(totals["range_label"]),
+        str(partial_note) if partial_note else None,
+    )
+
+
+def _expected_cash_profit_answer(request: ChatRequest) -> str | None:
+    """Jawaban kas deterministik untuk pertanyaan laba/rugi yang terukur."""
+    context = request.context_summary
+    question = request.question
+    if not _asks_for_profit(question) or _asks_for_advice(question):
+        return None
+
+    totals = _build_range_totals(context, question)
+    if totals is not None and _asks_for_range_total(question, context):
+        return _range_profit_answer(question, totals)
+
+    if (
+        _asks_for_comparison(question)
+        or _is_monthly_trend_question(question)
+        or _is_ranking_question(question)
+    ):
+        return None
+
+    target_key = _month_key_from_question(question, context) or (
+        context.current_month
+    )
+    item = _history_item_by_month(context, target_key)
+    if item is not None:
+        if _history_item_is_empty(item):
+            return None
+        return _history_profit_answer(question, context, target_key)
+
+    if _is_current_month_without_transactions(context):
+        return None
+    if _month_is_future(target_key, context):
+        return None
+    if target_key != context.current_month:
+        return None
+    return _profit_answer(context, question)
+
+
+def _ensure_cash_profit_answer(
+    request: ChatRequest, response: ChatResponse
+) -> ChatResponse:
+    if response.error_code is not None:
+        return response
+    expected = _expected_cash_profit_answer(request)
+    if expected is not None:
+        if expected in response.answer:
+            return response
+        logger.warning(
+            "Jawaban Gemini tidak memakai kalimat kas laba/rugi; memakai "
+            "jawaban deterministik"
+        )
+        return response.model_copy(
+            update={
+                "status": "SUCCESS",
+                "answer": expected,
+                "error_code": None,
+            }
+        )
+
+    question = request.question
+    if (
+        _asks_for_profit(question)
+        and not _asks_for_advice(question)
+        and (
+            _asks_for_comparison(question)
+            or _is_monthly_trend_question(question)
+            or _is_ranking_question(question)
+        )
+        and _CASH_BASIS_DISCLAIMER not in response.answer
+    ):
+        return response.model_copy(
+            update={"answer": f"{response.answer} {_CASH_BASIS_DISCLAIMER}"}
+        )
+    return response
 
 
 def _answer_for_metric(metric: str, context: ChatContextSummary) -> str:
@@ -2079,7 +2263,7 @@ def build_fallback_response(
         )
         return ChatResponse(
             status="SUCCESS",
-            answer=_profit_answer(request.context_summary),
+            answer=_profit_answer(request.context_summary, request.question),
             referenced_metrics=metrics,
             error_code=error_code,
         )
@@ -2243,6 +2427,11 @@ def _range_totals_hint(request: ChatRequest) -> str | None:
         request.question, request.context_summary
     ):
         return None
+    if _asks_for_profit(request.question):
+        return (
+            "Gunakan range_totals, bukan bulan terakhir. Salin jawaban ini "
+            f"PERSIS: {_range_profit_answer(request.question, totals)}"
+        )
     hint = (
         "Gunakan range_totals, bukan bulan terakhir. Salin kalimat ini PERSIS: "
         f"{totals['summary_sentence']}"
@@ -2722,6 +2911,7 @@ def answer_business_question(request: ChatRequest) -> ChatResponse:
         request.question, request.context_summary, response
     )
     response = _ensure_empty_month_answer(request, response)
+    response = _ensure_cash_profit_answer(request, response)
     response = _ensure_period_assumed_note(request.context_summary, response)
 
     duration_ms = int((time.monotonic() - started) * 1000)
