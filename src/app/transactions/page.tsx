@@ -293,7 +293,7 @@ export default function TransactionsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-espresso-900">
             Riwayat Transaksi (Pemasukan & Pengeluaran)
           </h1>
@@ -302,18 +302,25 @@ export default function TransactionsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:shrink-0">
           <Link
             href="/pos"
-            className="px-3.5 py-2 rounded-xl bg-espresso-900 text-cream-50 text-xs font-bold hover:bg-espresso-800"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-espresso-900 px-2.5 py-2.5 text-xs font-bold text-cream-50 shadow-sm transition-colors hover:bg-espresso-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-2 sm:px-4"
           >
-            + Penjualan (POS)
+            <span className="text-sm font-black leading-none text-caramel-400" aria-hidden="true">
+              +
+            </span>
+            <span className="sm:hidden">Penjualan</span>
+            <span className="hidden sm:inline">Penjualan (POS)</span>
           </Link>
           <Link
             href="/expenses"
-            className="px-3.5 py-2 rounded-xl border border-espresso-300 bg-white text-espresso-900 text-xs font-bold hover:bg-espresso-50"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-espresso-300 bg-white px-2.5 py-2.5 text-xs font-bold text-espresso-900 transition-colors hover:bg-espresso-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-2 sm:px-4"
           >
-            + Pengeluaran
+            <span className="text-sm font-black leading-none text-rose-600" aria-hidden="true">
+              &minus;
+            </span>
+            Pengeluaran
           </Link>
         </div>
       </div>
