@@ -14,7 +14,8 @@ import {
 import { TrendBucket } from "@/lib/calculations";
 import { formatCompactIDR, formatIDR } from "@/lib/format";
 
-export const TREND_COLORS = { revenue: "#2a78d6", expenses: "#eb6834" };
+// Hijau = pemasukan, merah = pengeluaran; dipakai oleh semua bar chart.
+export const TREND_COLORS = { revenue: "#059669", expenses: "#e11d48" };
 
 function TrendTooltip({ active, payload }: TooltipProps<number, string>) {
   if (!active || !payload?.length) return null;

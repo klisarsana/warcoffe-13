@@ -38,6 +38,7 @@ import {
   PeriodFilterValue,
 } from "@/lib/format";
 import { PeriodFilter } from "@/components/ui/period-filter";
+import { TREND_COLORS } from "@/components/reports/report-trend-chart";
 
 export default function DashboardPage() {
   const { isLoading, transactions, expenses, menuItems } = useWarcoffe();
@@ -195,7 +196,7 @@ export default function DashboardPage() {
       {/* Main Grid: Sales Trend Chart + Top Selling Menu */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Sales & Expense Trend Chart */}
-        <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-bold text-espresso-900">
@@ -238,7 +239,7 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="h-72 w-full">
+            <div className="flex-1 min-h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.daily_trends}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5d3c5" />
@@ -260,13 +261,13 @@ export default function DashboardPage() {
                   <Bar
                     dataKey="revenue"
                     name="Pemasukan Penjualan"
-                    fill="#c67d3b"
+                    fill={TREND_COLORS.revenue}
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="expenses"
                     name="Pengeluaran"
-                    fill="#7c4c3a"
+                    fill={TREND_COLORS.expenses}
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
