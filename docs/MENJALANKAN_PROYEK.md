@@ -525,7 +525,7 @@ Jika muncul peringatan local fallback:
 | Ekspor gagal | Browser memblokir unduhan / data kosong | Cek console, coba periode lain |
 | `npm run build` gagal | Type error / env tidak terbaca | Jalankan `npm run typecheck`, cek log |
 
-Jika masih bermasalah, buka [Panduan Deployment §9](DEPLOYMENT.md#9-troubleshooting) untuk kasus production.
+Jika masih bermasalah, buka [Panduan Deployment](DEPLOYMENT.md) untuk panduan production dan troubleshooting.
 
 ---
 

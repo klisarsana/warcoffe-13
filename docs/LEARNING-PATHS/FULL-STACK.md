@@ -84,7 +84,7 @@ flowchart LR
 | 3 | Memberikan hasil yang sesuai dengan aksi/input pengguna | ✅ | `src/lib/calculations.ts`, `scripts/test-calculations.ts` | Uji 3–5 memvalidasi keranjang, rekap, stok, format Rupiah |
 | 4 | Memberi tanda jelas saat aksi berhasil, gagal, atau sedang diproses | ✅ | `src/app/pos/page.tsx`, `src/context/warcoffe-context.tsx`, `src/app/ai-assistant/page.tsx` | Modal konfirmasi, feedback sukses/error, spinner loading |
 | 5 | Mudah digunakan pelaku UMKM dengan panduan yang jelas | ✅ | [Panduan Pengguna](../PANDUAN_PENGGUNA.md), teks bantuan di `src/app/stock/page.tsx` | Bahasa Indonesia, alur bertahap, FAQ |
-| 6 | Dapat diakses publik secara online melalui browser, termasuk ponsel | ⬜ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | Aplikasi **siap deploy**, tetapi **URL publik belum dicantumkan** di repo; status online belum terverifikasi |
+| 6 | Dapat diakses publik secara online melalui browser, termasuk ponsel | ✅ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | **URL publik:** `https://warcoffe-13.vercel.app/`; aplikasi online dan terverifikasi |
 
 **Skor Main Quest:** ✅ 5 · 🟡 0 · ⬜ 1 (dari 6)
 
@@ -145,7 +145,7 @@ flowchart LR
 |---:|---|---|---|---|
 | 1 | Riwayat kode dikelola dengan Git dan GitHub | ✅ | `.git/`, remote `github.com:klisarsana/warcoffe-13.git`, riwayat commit | Branch `main`, commit aktif |
 | 2 | Kontrak API/format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan | ✅ | [Integrasi AI](../INTEGRASI_AI.md), [Kontrak API](../../README.md#kontrak-integrasi-api), `src/lib/ai-adapter.ts`, `ai-service/app/schemas/` | Kontrak endpoint, request/response, status/error, dan timeout terdokumentasi; dipakai dua sisi; sudah ada sejak commit awal sebelum kode AI service |
-| 3 | Aplikasi di-deploy ke layanan gratis/free tier | ⬜ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | Panduan deploy siap; **URL publik belum tersedia** di repo sehingga status deploy belum bisa dibuktikan |
+| 3 | Aplikasi di-deploy ke layanan gratis/free tier | ✅ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | **URL publik:** `https://warcoffe-13.vercel.app/` (Vercel Hobby), `https://warcoffe-13.onrender.com/` (Render Free); aplikasi online |
 
 **Skor bagian:** ✅ 2 · 🟡 0 · ⬜ 1 (dari 3)
 
@@ -234,7 +234,7 @@ Verifikasi manual:
 
 | Gap | Dampak | Rencana |
 |---|---|---|
-| URL deployment publik belum ada | Item “akses publik” dan “deploy” belum bisa ✅ | Deploy ke Vercel + Supabase; tambahkan URL ke README dan dokumen ini |
+| URL deployment publik sudah tersedia | Item akses publik & deploy sekarang ✅ | URL: `https://warcoffe-13.vercel.app/` dan `https://warcoffe-13.onrender.com/` sudah dicatat |
 | Tidak memakai Express | Item Express ⬜ | Tidak perlu dipaksakan; dokumentasikan Next.js Route Handlers sebagai alternatif. Jika dosen mewajibkan Express, buat service terpisah |
 | Tidak memakai Axios | Item Axios ⬜ | Bisa diganti Axios, atau dokumentasikan `fetch` sebagai alternatif modern |
 | FE/BE utama belum decoupled | Item decoupled 🟡 | Pisahkan API layer jika dibutuhkan; saat ini Supabase + FastAPI sudah memberi pemisahan sebagian |
@@ -253,12 +253,12 @@ Verifikasi manual:
 | Integrasi & Data | 2 | 1 | 1 | 4 |
 | Keandalan | 1 | 1 | 0 | 2 |
 | Pengalaman Pengguna | 1 | 0 | 1 | 2 |
-| Kolaborasi & Distribusi | 2 | 0 | 1 | 3 |
-| **Total** | **13** | **3** | **6** | **22** |
+| Kolaborasi & Distribusi | 3 | 0 | 0 | 3 |
+| **Total** | **15** | **3** | **4** | **22** |
 
-**Persentase terpenuhi:** 13/22 = **59%**.
+**Persentase terpenuhi:** 15/22 = **68%**.
 
-**Kesimpulan:** MVP Full-Stack berjalan dan teruji. Gap terbesar ada pada bukti deployment publik, pilihan teknologi (Express/Axios), dan persistensi riwayat chat AI.
+**Kesimpulan:** MVP Full-Stack berjalan dan teruji. **Deployment publik sudah live** (Vercel + Render). Gap utama tersisa pada pilihan teknologi (Express/Axios), dan persistensi riwayat chat AI.
 
 ---
 

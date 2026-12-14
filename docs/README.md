@@ -44,8 +44,8 @@ Seluruh dokumentasi project **Warcoffe 13 Management System** (Capstone Asah 202
 | Dokumen | Isi | Status |
 |---|---|---|
 | [Ringkasan Learning Paths](LEARNING-PATHS/README.md) | Indeks, matriks status, cara membaca bukti | - |
-| [Full-Stack](LEARNING-PATHS/FULL-STACK.md) | Main Quest + Side Quest Full-Stack, bukti, gap | ✅ 13 · 🟡 3 · ⬜ 6 |
-| [Gen AI](LEARNING-PATHS/GEN-AI.md) | Main Quest + Side Quest Gen AI, model, evaluasi, gap | ✅ 13 · 🟡 3 · ⬜ 3 |
+| [Full-Stack](LEARNING-PATHS/FULL-STACK.md) | Main Quest + Side Quest Full-Stack, bukti, gap | ✅ 15 · 🟡 3 · ⬜ 4 |
+| [Gen AI](LEARNING-PATHS/GEN-AI.md) | Main Quest + Side Quest Gen AI, model, evaluasi, gap | ✅ 14 · 🟡 2 · ⬜ 3 |
 | [Data Science](LEARNING-PATHS/DATA-SCIENCE.md) | Main Quest + Side Quest Data Science, data, model, gap | ✅ 16 · 🟡 4 · ⬜ 1 |
 
 ---

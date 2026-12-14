@@ -463,7 +463,7 @@ Detail teknis dan kontrak API ada di [Integrasi AI](INTEGRASI_AI.md) dan [Learni
 | **Proxy AI** | Browser memanggil route Next.js, bukan FastAPI langsung |
 | **Validasi** | CHECK constraint di database, validasi TypeScript, Pydantic di FastAPI |
 
-**Catatan:** service AI belum memiliki autentikasi bawaan. Untuk production, tambahkan autentikasi/rate limit di proxy atau hosting. Detail ada di [Panduan Deployment §11](DEPLOYMENT.md#11-checklist-keamanan).
+**Catatan:** service AI belum memiliki autentikasi bawaan. Untuk production, tambahkan autentikasi/rate limit di proxy atau hosting. Detail keamanan ada di [Panduan Deployment](DEPLOYMENT.md).
 
 ---
 
@@ -478,7 +478,7 @@ Detail teknis dan kontrak API ada di [Integrasi AI](INTEGRASI_AI.md) dan [Learni
 5. **AI bisa salah.** Draft dan jawaban chat harus diperiksa.
 6. **Riwayat chat tidak persisten di database.** Hanya `sessionStorage` (maksimal 100 pesan).
 7. **Belum ada integrasi kanal eksternal.** Tidak ada WhatsApp/Telegram.
-8. **Belum ada URL deployment publik di repo.** Aplikasi siap di-deploy, tetapi status online harus diverifikasi terpisah.
+8. **URL deployment publik tersedia:** Website `https://warcoffe-13.vercel.app/`, AI Service `https://warcoffe-13.onrender.com/`. Aplikasi sudah online dan dapat diakses.
 
 ### Asumsi data
 

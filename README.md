@@ -196,10 +196,10 @@ Checklist CSV yang diberikan adalah **template** (semua sel masih `FALSE`). Stat
 
 | Learning Path | ✅ Terpenuhi | 🟡 Sebagian | ⬜ Belum | Total | Detail |
 |---|---:|---:|---:|---:|---|
-| **Full-Stack** | 13 | 3 | 6 | 22 | [Buka](docs/LEARNING-PATHS/FULL-STACK.md) |
-| **Gen AI** | 13 | 3 | 3 | 19 | [Buka](docs/LEARNING-PATHS/GEN-AI.md) |
+| **Full-Stack** | 15 | 3 | 4 | 22 | [Buka](docs/LEARNING-PATHS/FULL-STACK.md) |
+| **Gen AI** | 14 | 2 | 3 | 19 | [Buka](docs/LEARNING-PATHS/GEN-AI.md) |
 | **Data Science** | 16 | 4 | 1 | 21 | [Buka](docs/LEARNING-PATHS/DATA-SCIENCE.md) |
-| **Total** | **42** | **10** | **10** | **62** | - |
+| **Total** | **45** | **9** | **8** | **62** | - |
 
 Arti status:
 
@@ -207,7 +207,7 @@ Arti status:
 - 🟡 **Sebagian** - ada implementasi/alternatif, tetapi belum sepenuhnya sesuai checklist.
 - ⬜ **Belum** - belum ada bukti di repo atau memang di luar cakupan.
 
-Gap yang paling menonjol: **URL deployment publik belum dicantumkan di repo**, **RAG dan klasifikasi 4 intent belum dibangun**, **integrasi Telegram/WhatsApp belum ada**, **model sentimen belum ada**, dan **riwayat chat AI belum disimpan ke database**. Semua gap dan rencana tindak lanjut dicatat di masing-masing dokumen learning path.
+Gap yang paling menonjol: **RAG dan klasifikasi 4 intent belum dibangun**, **integrasi Telegram/WhatsApp belum ada**, **model sentimen belum ada**, dan **riwayat chat AI belum disimpan ke database**. **URL deployment publik sudah tersedia:** Website `https://warcoffe-13.vercel.app/`, AI Service `https://warcoffe-13.onrender.com/`. Semua gap dan rencana tindak lanjut dicatat di masing-masing dokumen learning path.
 
 ---
 
@@ -260,7 +260,7 @@ Tabel lengkap dan alasan pemilihan model ada di [Learning Path Gen AI](docs/LEAR
 - **Local fallback** hanya menyimpan data di browser dan tidak cocok untuk multi-perangkat.
 - **Riwayat chat AI** disimpan di `sessionStorage` (hilang saat tab ditutup), bukan di database.
 - **Belum ada rate limit/autentikasi khusus** di service AI; untuk production perlu ditambahkan di lapisan proxy/hosting.
-- **URL deployment publik belum tersedia di repo.** Panduan deploy tersedia, tetapi dokumen ini tidak mengklaim aplikasi sudah online.
+- **URL deployment publik:** Website `https://warcoffe-13.vercel.app/`, AI Service `https://warcoffe-13.onrender.com/`. Aplikasi sudah online dan dapat diakses.
 
 ---
 

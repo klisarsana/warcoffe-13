@@ -88,7 +88,7 @@ Model scikit-learn **bukan** model chat dan **bukan** model intent 4 kelas. Labe
 | 4 | Menggunakan API data publik/sumber data/dataset/library dengan mencantumkan sumber setiap item di README | ✅ | [README §4](../../README.md#4-teknologi) & [§10](../../README.md#10-sumber-data), [§8](#8-sumber-data-dan-library) | Tidak memakai API data publik; sumber menu, dataset sintetis, library, dan Gemini dicatat |
 | 5 | Membangun fitur generatif memakai API proprietary (Gemini, dll.) | ✅ | `ai-service/app/services/chat_service.py` | Chat Gemini opsional; fallback aturan jika key kosong/gagal |
 | 6 | Membandingkan minimal 2 model/konfigurasi dengan metrik sama + alasan | ✅ | `ai-service/models/model_metadata.json`, [§7](#7-bukti-model-dan-evaluasi), `ai-service/README.md` | Logistic Regression vs Linear SVC; tabel + alasan |
-| 7 | Bekerja sama dengan Full-Stack membuat REST API FastAPI untuk serving model yang dapat diakses backend | 🟡 | `ai-service/app/api/v1/`, `src/app/api/ai/`, [Integrasi AI](../INTEGRASI_AI.md) | API FastAPI + kontrak + proxy sudah ada dan berjalan lokal; **URL deployment publik belum terverifikasi** |
+| 7 | Bekerja sama dengan Full-Stack membuat REST API FastAPI untuk serving model yang dapat diakses backend | ✅ | `ai-service/app/api/v1/`, `src/app/api/ai/`, [Integrasi AI](../INTEGRASI_AI.md) | **URL publik:** `https://warcoffe-13.onrender.com/`; health check + endpoint parse/chat terverifikasi online |
 
 **Skor Main Quest:** ✅ 6 · 🟡 1 · ⬜ 0 (dari 7)
 
@@ -282,7 +282,7 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 
 | Gap | Dampak | Rencana |
 |---|---|---|
-| URL deployment service AI belum terverifikasi | Item serving online 🟡 | Deploy ke Hugging Face Spaces/Render; isi `AI_SERVICE_URL`; catat URL |
+| URL deployment service AI sudah terverifikasi | Item serving online ✅ | `https://warcoffe-13.onrender.com/` sudah online; `AI_SERVICE_URL` terisi di Vercel |
 | RAG belum ada | Item RAG ⬜ | Tambah embedding + vector DB (FAISS/Chroma) + dokumen produk/FAQ |
 | Intent 4 kelas belum ada | Item intent 🟡 | Buat dataset intent (tanya produk, pemesanan, keluhan, lain-lain) + model klasifikasi; arahkan ke RAG/owner |
 | Model sentimen belum ada | Item sentimen ⬜ | Kumpulkan ulasan pelanggan; latih 2 kelas (positif/negatif); tampilkan di dashboard |
@@ -300,12 +300,12 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 | Main Quest | 6 | 1 | 0 | 7 |
 | Pengembangan Model AI | 2 | 1 | 1 | 4 |
 | Fitur AI Generatif & Model Pendukung | 2 | 1 | 1 | 4 |
-| Penyajian & Integrasi Model | 3 | 0 | 1 | 4 |
-| **Total** | **13** | **3** | **3** | **19** |
+| Penyajian & Integrasi Model | 4 | 0 | 0 | 4 |
+| **Total** | **14** | **2** | **3** | **19** |
 
-**Persentase terpenuhi:** 13/19 = **68%**.
+**Persentase terpenuhi:** 14/19 = **74%**.
 
-**Kesimpulan:** fondasi model, evaluasi, serving, prompt, dan penanganan kegagalan sudah kuat. Gap utama adalah fitur AI lanjutan (RAG, intent 4 kelas, sentimen), kanal eksternal, dan bukti deployment publik.
+**Kesimpulan:** fondasi model, evaluasi, serving, prompt, dan penanganan kegagalan sudah kuat. **Deployment AI service sudah live di Render.** Gap utama tersisa pada fitur AI lanjutan (RAG, intent 4 kelas, sentimen), dan kanal eksternal.
 
 ---
 

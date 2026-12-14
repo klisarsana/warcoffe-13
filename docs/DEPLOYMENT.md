@@ -6,6 +6,19 @@ Dokumen ini ditujukan untuk **developer atau operator** yang akan menjalankan Wa
 
 ---
 
+## 📍 Deployment Referensi (Production Saat Ini)
+
+Deployment ini sudah terverifikasi berjalan (14 Desember 2026):
+
+| Komponen | URL | Host | Plan |
+|---|---|---|---|
+| **Website Next.js** | https://warcoffe-13.vercel.app/ | Vercel | Hobby (gratis) |
+| **AI Service FastAPI** | https://warcoffe-13.onrender.com/ | Render | Free Web Service (512 MB RAM) |
+| **Database & Auth** | (Supabase project) | Supabase | Free tier |
+| **Keep-alive AI** | UptimeRobot (5 menit interval) | UptimeRobot | Free |
+
+> Konfigurasi ini menggunakan **Jalur B (Website + AI lengkap)**. Fitur AI aktif dan terhubung end-to-end.
+
 ## Daftar Isi
 
 1. [Ringkasan Arsitektur](#1-ringkasan-arsitektur)
@@ -14,13 +27,10 @@ Dokumen ini ditujukan untuk **developer atau operator** yang akan menjalankan Wa
 4. [Setup Supabase](#4-setup-supabase)
 5. [Deploy Website ke Vercel](#5-deploy-website-ke-vercel)
 6. [Deploy Service AI](#6-deploy-service-ai)
-7. [Menghubungkan Vercel dan Service AI](#7-menghubungkan-vercel-dan-service-ai)
-8. [Verifikasi End-to-End](#8-verifikasi-end-to-end)
-9. [Troubleshooting](#9-troubleshooting)
-10. [Rollback & Maintenance](#10-rollback-maintenance)
-11. [Checklist Keamanan](#11-checklist-keamanan)
-12. [Catatan Biaya & Kuota](#12-catatan-biaya-kuota)
-13. [Referensi](#13-referensi)
+   - [6.1 Pilihan hosting](#61-pilihan-hosting)
+   - [6.2 Rekomendasi gratis: Hugging Face Spaces](#62-rekomendasi-gratis-hugging-face-spaces)
+   - [6.3 Render Free Web Service (Konfigurasi Terverifikasi ✅)](#63-render-free-web-service-konfigurasi-terverifikasi-)
+   - [6.4 Oracle Cloud Always Free (selalu aktif)](#64-oracle-cloud-always-free-selalu-aktif)
 
 ---
 
@@ -320,214 +330,42 @@ Catatan Hugging Face Spaces:
 - Free tier tidur setelah sekitar 48 jam tidak aktif. Request pertama bisa lambat.
 - Jangan taruh file `.env` berisi secret di repository.
 
-### 6.3 Render Free Web Service
+### 6.3 Render Free Web Service (Konfigurasi Terverifikasi ✅)
+
+**URL Production:** https://warcoffe-13.onrender.com/
 
 1. Buat **New Web Service** dari repository GitHub.
 2. Set **Root Directory** ke `ai-service`.
 3. Build command: `pip install -r requirements.txt`.
 4. Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 5. Health check path: `/api/v1/health`.
-6. Tambahkan environment variables yang sama seperti bagian 6.2.
-7. Deploy dan tes health check.
-
-Catatan:
-
-- Render free memiliki RAM 512 MB. Service ini bisa berjalan, tetapi pantau OOM saat model dan dependency dimuat.
-- Service tidur setelah ±15 menit tidak aktif. Request pertama bisa 30–60 detik.
-- Hangatkan service sebelum demo dengan membuka health check.
-
-### 6.4 Oracle Cloud Always Free (selalu aktif)
-
-Cocok jika ingin service AI tidak tidur dan tidak keberatan dengan setup yang lebih teknis.
-
-1. Buat akun Oracle Cloud (perlu verifikasi kartu).
-2. Buat VM **Ampere A1** dengan konfigurasi Always Free.
-3. Install Python, clone repository, buat virtual environment, dan install `requirements.txt`.
-4. Jalankan service dengan systemd atau Docker di port internal.
-5. Pasang reverse proxy (Nginx/Caddy) dengan HTTPS.
-6. Arahkan `AI_SERVICE_URL` Vercel ke domain HTTPS tersebut.
-
-Keunggulan: selalu aktif dan RAM besar. Kekurangan: setup, patching, dan monitoring menjadi tanggung jawab sendiri.
-
-### 6.5 Google Cloud Run
-
-1. Buat container image dari folder `ai-service/`.
-2. Push ke Artifact Registry.
-3. Deploy ke Cloud Run dengan port `$PORT` (biasanya 8080) dan memory minimal 512 MB–1 GB.
-4. Set environment variables dan izinkan akses publik jika diperlukan.
-5. Salin URL Cloud Run ke `AI_SERVICE_URL`.
-
-Cloud Run memerlukan billing account, tetapi memiliki kuota gratis bulanan. Cold start bisa terjadi jika scale-to-zero.
-
-### 6.6 Railway
-
-Railway memiliki trial credit, bukan free tier permanen. Cocok untuk demo jangka pendek:
-
-- Root directory: `ai-service`.
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-- Tambahkan environment variables.
-- Setelah credit habis, service memerlukan pembayaran.
-
-### 6.7 Vercel Python Functions (tidak disarankan)
-
-Secara teknis Vercel mendukung Python serverless functions, tetapi `ai-service` ini bukan struktur serverless. Untuk memakainya perlu project Vercel terpisah, adapter `api/index.py`, konfigurasi rewrite, dan pengurangan dependency. Risikonya:
-
-- Bundle dependency scikit-learn/numpy/pandas bisa besar.
-- Cold start dan batas durasi fungsi.
-- Tidak ada filesystem persisten.
-- Perlu penyesuaian struktur project.
-
-Untuk project ini, host Python khusus (Hugging Face Spaces/Render/Oracle) lebih aman.
-
----
-
-## 7. Menghubungkan Vercel dan Service AI
-
-Setelah service AI online:
-
-1. Tes health check:
-
-```bash
-curl https://domain-service-ai/api/v1/health
-```
-
-Response sehat berisi `status: "ok"` dan `model_loaded: true`.
-
-2. Di Vercel, set:
+6. Instance Type: **Free** (0.1 CPU, 512 MB RAM).
+7. Tambahkan environment variables:
 
 ```text
-AI_SERVICE_URL=https://domain-service-ai
-NEXT_PUBLIC_AI_SERVICE_URL=https://domain-service-ai
+PYTHON_VERSION=3.13.4
+TIMEZONE=Asia/Jakarta
+ALLOWED_ORIGINS=https://warcoffe-13.vercel.app
+GEMINI_API_KEY=(opsional, kosongkan jika tidak pakai)
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODEL=gemini-3.8-flash
+GEMINI_TIMEOUT_SECONDS=8
+GEMINI_TOTAL_BUDGET_SECONDS=10
+GEMINI_MAX_OUTPUT_TOKENS=1024
 ```
 
-3. Redeploy Vercel.
-4. Buka `/ai-assistant` dan tes:
-   - chat bisnis,
-   - input satu kalimat transaksi,
-   - input beberapa tanggal,
-   - simpan draft.
+8. Deploy dan tes health check:
 
-Jika `AI_SERVICE_URL` kosong, fitur inti tetap berjalan; halaman AI akan menampilkan status service unavailable.
+```bash
+curl https://warcoffe-13.onrender.com/api/v1/health
+```
 
----
+**Catatan penting:**
 
-## 8. Verifikasi End-to-End
+- Render Free RAM 512 MB cukup untuk service ini (model + scikit-learn + numpy + scipy). Build pertama 5–10 menit.
+- Service **tidur setelah ±15 menit tidak aktif**. Request pertama cold start 30–60 detik → **wajib pakai UptimeRobot**.
+- **UptimeRobot (gratis):** buat monitor HTTP ke `https://warcoffe-13.onrender.com/api/v1/health` interval 5 menit. Ini menjaga service tetap bangun 24/7 di dalam kuota 750 jam/bulan Render Free. **Sudah dikonfigurasi** untuk menjaga service AI tetap warm.
+- Tanpa UptimeRobot, request AI pertama dari Vercel akan timeout (proxy menunggu 12–15 detik, cold start 30–60 detik).
+- `GEMINI_API_KEY` opsional. Tanpa key, chat memakai fallback aturan deterministik; parse transaksi tetap jalan penuh karena model lokal.
 
-### Website
-
-- [ ] Halaman login terbuka tanpa peringatan konfigurasi.
-- [ ] Login owner berhasil.
-- [ ] Dashboard menampilkan data dan tidak ada peringatan penyimpanan lokal.
-- [ ] Buat transaksi POS, refresh, lalu cek data masih ada.
-- [ ] Buka dari browser/perangkat lain; data harus sama (mode Supabase).
-- [ ] Tambah/edit/hapus menu.
-- [ ] Isi stok awal, stok masuk, stok keluar, dan opname.
-- [ ] Tambah/edit/hapus pengeluaran.
-- [ ] Buka laporan bulanan dan ekspor CSV, Excel, serta PDF.
-- [ ] Buka audit log dan cek aktivitas tercatat.
-- [ ] Logout dan pastikan route terproteksi tidak bisa diakses.
-
-### Service AI
-
-- [ ] `GET /api/v1/health` mengembalikan `status: "ok"`.
-- [ ] `POST /api/v1/parse-transactions` mengembalikan draft.
-- [ ] `POST /api/v1/chat` menjawab pertanyaan.
-- [ ] Draft AI bisa disimpan dan muncul di riwayat transaksi.
-- [ ] Jika Gemini gagal, fallback tetap menjawab.
-
-### Keamanan
-
-- [ ] User tanpa role owner tidak bisa membaca data.
-- [ ] `SUPABASE_SERVICE_ROLE_KEY` tidak ada di Vercel.
-- [ ] Service role key tidak ada di bundle browser.
-- [ ] Preview deployment tidak memakai database production (jika publik).
-- [ ] Route AI tidak bisa dipanggil tanpa batas (tambahkan rate limit/token jika production).
-
----
-
-## 9. Troubleshooting
-
-| Gejala | Penyebab | Solusi |
-|---|---|---|
-| Halaman login: “Supabase belum dikonfigurasi” | Env kosong atau build lama | Isi env, restart dev; di Vercel redeploy |
-| Login sukses, data kosong | `app_metadata.role` belum owner | Jalankan SQL role owner, logout/login ulang |
-| “Menggunakan penyimpanan lokal” | Query Supabase gagal/RLS menolak | Cek schema, role owner, key, dan console browser |
-| “Supabase belum di-migrasi” | Tabel belum dibuat | Jalankan `supabase/schema.sql` |
-| `npm run seed` gagal | Service role key kosong atau env belum diekspor ke shell | Isi `.env.local`, jalankan `set -a; source .env.local; set +a`, lalu `npm run seed`; alternatifnya jalankan `seed.sql` |
-| Policy already exists | Memakai schema lama/custom | Periksa dan hapus policy lama, atau gunakan migration |
-| AI 503 | `AI_SERVICE_URL` kosong/salah atau service mati | Deploy AI, isi URL, redeploy Vercel |
-| AI timeout | Cold start atau service lambat | Hangatkan service, naikkan timeout/maxDuration, gunakan plan selalu aktif |
-| AI health `degraded` | Model `.joblib` tidak ditemukan | Pastikan folder `models/` ikut ter-deploy dan path benar |
-| Data berbeda antar perangkat | Local fallback | Perbaiki Supabase/RLS |
-| Ekspor kosong | Periode tanpa data | Pilih periode lain |
-| Build Vercel tidak melihat env | Env ditambahkan setelah build | Redeploy |
-
----
-
-## 10. Rollback & Maintenance
-
-### Rollback
-
-- **Vercel:** buka **Deployments**, pilih deployment sebelumnya, lalu **Promote to Production**.
-- **Supabase:** gunakan backup/PITR sesuai plan; untuk data kecil, ekspor CSV dari halaman laporan.
-- **Service AI:** redeploy commit/image sebelumnya dari host yang dipakai.
-
-### Maintenance rutin
-
-- Periksa log Vercel dan log service AI.
-- Pantau kuota Gemini dan biaya host.
-- Perbarui dependency secara berkala; jalankan typecheck, test, dan build.
-- Rotasi `GEMINI_API_KEY` dan service role key jika pernah bocor.
-- Backup data Supabase dan ekspor CSV bulanan.
-- Cek masa aktif project Supabase free tier (bisa pause setelah lama tidak aktif).
-
----
-
-## 11. Checklist Keamanan
-
-- [ ] RLS aktif di semua tabel bisnis.
-- [ ] Hanya user dengan `app_metadata.role = 'owner'` yang bisa mengakses data.
-- [ ] Pendaftaran publik dinonaktifkan.
-- [ ] `SUPABASE_SERVICE_ROLE_KEY` hanya ada di lingkungan lokal/CLI.
-- [ ] Tidak ada secret di `NEXT_PUBLIC_*`.
-- [ ] `GEMINI_API_KEY` hanya ada di service AI.
-- [ ] Service AI tidak diekspos tanpa proteksi jika dipakai untuk production.
-- [ ] Route `/api/ai/*` diberi autentikasi/rate limit.
-- [ ] Preview deployment tidak memakai database production.
-- [ ] HTTPS aktif.
-- [ ] Backup data tersedia.
-
----
-
-## 12. Catatan Biaya & Kuota
-
-- **Vercel Hobby:** gratis untuk project personal/demo, dengan batas bandwidth dan durasi fungsi.
-- **Supabase Free:** gratis dengan batas database, auth, dan bandwidth; project bisa pause setelah tidak aktif.
-- **Hugging Face Spaces CPU Basic:** gratis, RAM besar, tidur setelah ±48 jam tidak aktif.
-- **Render Free:** gratis, RAM 512 MB, tidur setelah ±15 menit.
-- **Oracle Cloud Always Free:** gratis dalam batas resource, tetapi perlu kartu verifikasi dan setup manual.
-- **Cloud Run:** kuota gratis bulanan, tetapi perlu billing account.
-- **Gemini API:** ada free tier dengan rate limit; service tetap bisa berjalan tanpa key memakai fallback aturan.
-
----
-
-## 13. Referensi
-
-- [README utama](../README.md)
-- [Pusat Dokumentasi](./README.md)
-- [Gambaran Proyek](./GAMBARAN_PROYEK.md)
-- [Menjalankan Proyek](./MENJALANKAN_PROYEK.md)
-- [Panduan Pengguna](./PANDUAN_PENGGUNA.md)
-- [Integrasi AI](./INTEGRASI_AI.md)
-- [Service AI](../ai-service/README.md)
-- [Model Artifacts](../ai-service/models/README.md)
-- [Schema Supabase](../supabase/schema.sql)
-- [Seed Menu](../supabase/seed.sql)
-- [Vercel Documentation](https://vercel.com/docs)
-- [Supabase Documentation](https://supabase.com/docs)
-- [Hugging Face Spaces Documentation](https://huggingface.co/docs/hub/spaces)
-- [Render Documentation](https://render.com/docs)
-
----
-
-*Terakhir diperbarui: 14 Desember 2026.*
+### 6.4 Oracle Cloud Always Free (selalu aktif)

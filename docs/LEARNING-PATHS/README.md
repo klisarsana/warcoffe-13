@@ -28,10 +28,10 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 
 | Learning Path | ✅ | 🟡 | ⬜ | Total | Persentase ✅ | Dokumen |
 |---|---:|---:|---:|---:|---:|---|
-| **Full-Stack** | 13 | 3 | 6 | 22 | 59% | [Buka](FULL-STACK.md) |
-| **Gen AI** | 13 | 3 | 3 | 19 | 68% | [Buka](GEN-AI.md) |
+| **Full-Stack** | 15 | 3 | 4 | 22 | 68% | [Buka](FULL-STACK.md) |
+| **Gen AI** | 14 | 2 | 3 | 19 | 74% | [Buka](GEN-AI.md) |
 | **Data Science** | 16 | 4 | 1 | 21 | 76% | [Buka](DATA-SCIENCE.md) |
-| **Total** | **42** | **10** | **10** | **62** | **68%** | - |
+| **Total** | **45** | **9** | **8** | **62** | **73%** | - |
 
 > Persentase hanya menghitung status ✅ terhadap total item. Item 🟡 tidak dihitung sebagai terpenuhi.
 >
@@ -42,8 +42,8 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 | Path | Bagian | ✅ | 🟡 | ⬜ | Total |
 |---|---|---:|---:|---:|---:|
 | Full-Stack | Main Quest | 5 | 0 | 1 | 6 |
-| Full-Stack | Side Quest | 8 | 3 | 5 | 16 |
-| Gen AI | Main Quest | 6 | 1 | 0 | 7 |
+| Full-Stack | Side Quest | 10 | 3 | 3 | 16 |
+| Gen AI | Main Quest | 7 | 0 | 0 | 7 |
 | Gen AI | Side Quest | 7 | 2 | 3 | 12 |
 | Data Science | Main Quest | 4 | 3 | 0 | 7 |
 | Data Science | Side Quest | 12 | 1 | 1 | 14 |
@@ -64,7 +64,7 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 
 **Gap utama:**
 
-- URL deployment publik belum dicantumkan.
+- URL deployment publik sudah tersedia: `https://warcoffe-13.vercel.app/` (web) dan `https://warcoffe-13.onrender.com/` (AI).
 - Tidak memakai Express/Axios (memakai Next.js Route Handlers + `fetch`).
 - Frontend/backend utama belum sepenuhnya decoupled.
 - Riwayat chat AI belum disimpan ke database.
@@ -86,7 +86,7 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 - Klasifikasi intent 4 kelas belum ada (baru rule-based 3 intent).
 - Model sentimen belum ada.
 - Integrasi Telegram/WhatsApp belum ada.
-- Serving sudah ada, tetapi URL publik belum terverifikasi.
+- Serving sudah ada dan URL publik terverifikasi: `https://warcoffe-13.onrender.com/`.
 
 ### Data Science
 
@@ -146,7 +146,7 @@ Bukti file yang paling sering dipakai:
 ## Catatan Penting
 
 - Status dapat berubah jika ada perbaikan kode. Perbarui dokumen ini setelah perubahan besar.
-- Jika URL deployment publik sudah tersedia, tambahkan ke dokumen Full-Stack dan README utama.
+- URL deployment publik sudah tersedia dan dicatat: `https://warcoffe-13.vercel.app/` (web) dan `https://warcoffe-13.onrender.com/` (AI).
 - Jika RAG/intent/sentimen/WhatsApp ditambahkan, ubah status 🟡/⬜ menjadi ✅ disertai bukti baru.
 - Jangan mengubah checklist CSV asli tanpa koordinasi tim; dokumen ini adalah lapisan penjelasan, bukan pengganti file CSV.
 
