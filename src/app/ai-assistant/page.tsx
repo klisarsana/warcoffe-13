@@ -10,8 +10,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
-  Server,
-  Code2,
   ArrowRight,
 } from "lucide-react";
 import { useWarcoffe } from "@/context/warcoffe-context";
@@ -26,7 +24,6 @@ import {
 } from "@/types/warcoffe";
 import {
   AI_ENDPOINTS,
-  getConfiguredAIServiceUrl,
   requestTransactionDraftsFromText,
   sendBusinessAssistantQuestion,
 } from "@/lib/ai-adapter";
@@ -147,9 +144,7 @@ export default function AIAssistantPage() {
     createExpense,
   } = useWarcoffe();
 
-  const [activeTab, setActiveTab] = useState<"CHAT" | "TEXT_DRAFT" | "CONTRACT">(
-    "CHAT"
-  );
+  const [activeTab, setActiveTab] = useState<"CHAT" | "TEXT_DRAFT">("CHAT");
 
   // Chat state
   const { messages, setMessages, clearMessages, hydrated } =
@@ -555,18 +550,18 @@ export default function AIAssistantPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header & Integration Notice */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-espresso-100 text-espresso-800">
             <Bot className="w-3.5 h-3.5 text-caramel-600" />
-            Integrasi Layanan FastAPI (Next-Gen AI Engineer & Data Science)
+            Asisten Bisnis Berbasis AI
           </span>
           <h1 className="text-2xl font-bold text-espresso-900 mt-1">
             AI Business Assistant & Input Teks Berbantuan AI
           </h1>
           <p className="text-sm text-espresso-600">
-            Antarmuka dan service adapter menuju layanan FastAPI (`AI_SERVICE_URL`). Semua draft transaksi AI wajib dikonfirmasi pemilik sebelum disimpan.
+            Tanyakan kondisi usaha atau catat transaksi lewat teks. Semua draft transaksi tetap perlu dikonfirmasi sebelum disimpan.
           </p>
         </div>
 
@@ -607,19 +602,6 @@ export default function AIAssistantPage() {
           <FileText className="w-4 h-4" />
           2. Input Teks ke Draft Transaksi
         </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("CONTRACT")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition ${
-            activeTab === "CONTRACT"
-              ? "bg-espresso-900 text-cream-50 shadow-sm"
-              : "bg-white border border-espresso-200 text-espresso-800 hover:bg-espresso-100"
-          }`}
-        >
-          <Code2 className="w-4 h-4" />
-          3. Kontrak API FastAPI (AE & DS)
-        </button>
       </div>
 
       {/* ==================================================================== */}
@@ -638,8 +620,7 @@ export default function AIAssistantPage() {
                   Asisten Bisnis Warcoffe 13
                 </h2>
                 <p className="text-[11px] text-espresso-500">
-                  Endpoint: POST {AI_ENDPOINTS.BUSINESS_CHAT} • Target:{" "}
-                  {getConfiguredAIServiceUrl() || "AI_SERVICE_URL (Placeholder)"}
+                  Tanyakan performa usaha dalam bahasa sehari-hari.
                 </p>
               </div>
             </div>
@@ -673,8 +654,8 @@ export default function AIAssistantPage() {
                   &ldquo;Oktober 2026&rdquo;, &ldquo;bulan lalu&rdquo;, atau
                   &ldquo;3 bulan terakhir&rdquo;); jika tidak, sistem memakai
                   periode pertanyaan sebelumnya atau bulan terakhir yang punya
-                  data. Pertanyaan dikirim bersama ringkasan metrik data
-                  tersimpan ke layanan FastAPI tim Next-Gen AI Engineer.
+                  data. Pertanyaan akan dijawab berdasarkan data transaksi,
+                  pengeluaran, dan stok yang tersimpan.
                 </p>
 
                 <div className="mt-5 w-full">
@@ -718,7 +699,7 @@ export default function AIAssistantPage() {
                         {msg.is_error ? (
                           <>
                             <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                            <span>Status Integrasi Layanan AI</span>
+                            <span>Kendala Asisten AI</span>
                           </>
                         ) : (
                           <>
@@ -743,7 +724,7 @@ export default function AIAssistantPage() {
               <div className="flex justify-start">
                 <div className="bg-cream-100 border border-espresso-200 rounded-2xl px-4 py-3 text-xs text-espresso-800 inline-flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-caramel-600" />
-                  <span>Menghubungi layanan FastAPI AI Engineer...</span>
+                  <span>Menghubungi asisten AI...</span>
                 </div>
               </div>
             )}
@@ -790,10 +771,9 @@ export default function AIAssistantPage() {
                 Ekstraksi Kalimat Sehari-hari ke Draft Transaksi
               </h2>
               <p className="text-xs text-espresso-600 mt-0.5">
-                Mengirim kalimat ke endpoint FastAPI{" "}
-                <code>POST {AI_ENDPOINTS.PARSE_TRANSACTIONS}</code> (parser aturan + model klasifikasi kategori).
-                Setiap tanggal dapat ditulis pada baris terpisah, misalnya{" "}
-                <em>10 November terjual 5 kopi</em>. Format tanggal lain:{" "}
+                Tulis transaksi seperti biasa, misalnya{" "}
+                <em>10 November terjual 5 kopi</em>. Setiap tanggal dapat
+                ditulis pada baris terpisah. Format tanggal lain:{" "}
                 <em>kemarin</em>, <em>3 hari lalu</em>,{" "}
                 <em>20 November 2026</em>, atau <em>20/11/2026</em>.
               </p>
@@ -880,7 +860,7 @@ export default function AIAssistantPage() {
               {isParsingDraft ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Memproses ke Layanan FastAPI...
+                  Memproses draft transaksi...
                 </>
               ) : (
                 <>
@@ -1128,119 +1108,6 @@ export default function AIAssistantPage() {
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* TAB 3: DOCUMENTED FASTAPI CONTRACTS FOR AE & DS TEAMS                */}
-      {/* ==================================================================== */}
-      {activeTab === "CONTRACT" && (
-        <div className="bg-white rounded-2xl p-6 border border-espresso-200/80 shadow-sm space-y-5 text-xs">
-          <div className="flex items-center gap-2.5 border-b border-espresso-100 pb-3">
-            <Server className="w-5 h-5 text-caramel-600" />
-            <div>
-              <h2 className="text-base font-bold text-espresso-900">
-                Spesifikasi Kontrak Integrasi FastAPI (Untuk Tim AE & DS)
-              </h2>
-              <p className="text-espresso-600">
-                Environment Variable: <code>AI_SERVICE_URL=http://localhost:8000</code>
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <h3 className="font-bold text-sm text-espresso-900">
-                1. Endpoint Ekstraksi Teks Multi-Tanggal
-              </h3>
-              <p className="text-espresso-600">
-                <code>POST {"{AI_SERVICE_URL}"}/api/v1/parse-transactions</code>
-                <br />
-                Endpoint singular <code>/api/v1/parse-transaction</code> tetap
-                tersedia untuk kompatibilitas.
-              </p>
-              <pre className="p-3.5 rounded-xl bg-espresso-950 text-cream-100 overflow-x-auto text-[11px] leading-relaxed">
-{`// Request Body dari Next.js Web App:
-{
-  "text": "10 november terjual 5 kopi qris\\n7 november terjual 3 indomie",
-  "menu_catalog_hints": ["Kopi Hitam", "Indomie Telur", "..."]
-}
-
-// Expected Response Body dari FastAPI (AE/DS):
-{
-  "status": "SUCCESS", // "SUCCESS" | "PARTIAL" | "INCOMPLETE" | "OUT_OF_CONTEXT" | "SERVICE_UNAVAILABLE"
-  "drafts": [
-    {
-      "status": "SUCCESS",
-      "draft_type": "INCOME_SALE",
-      "transaction_date": "2026-11-10",
-      "payment_method": "QRIS", // TUNAI | QRIS | TRANSFER, default TUNAI
-      "source_text": "10 november, terjual 5 kopi qris",
-      "items": [
-        {
-          "item_name": "Kopi Hitam",
-          "quantity": 5,
-          "unit_price": 4000,
-          "line_total": 20000
-        }
-      ],
-      "total_amount": 20000,
-      "assistant_message": "Draft penjualan berhasil dibuat.",
-      "requires_owner_confirmation": true
-    }
-  ],
-  "assistant_message": "2 draft transaksi berhasil dibuat.",
-  "requires_owner_confirmation": true
-}`}
-              </pre>
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="font-bold text-sm text-espresso-900">
-                2. Endpoint AI Business Assistant Chat
-              </h3>
-              <p className="text-espresso-600">
-                <code>POST {"{AI_SERVICE_URL}"}/api/v1/chat</code>
-              </p>
-              <pre className="p-3.5 rounded-xl bg-espresso-950 text-cream-100 overflow-x-auto text-[11px] leading-relaxed">
-{`// Request Body dari Next.js Web App:
-{
-  "question": "Menu apa yang paling laris bulan ini?",
-  "context_summary": {
-    "current_month": "2026-11",
-    "monthly_revenue": 125000,
-    "monthly_expenses": 45000,
-    "net_difference": 80000,
-    "transaction_count": 8,
-    "top_selling_items": [
-      { "name": "Kopi Liong", "qty": 10, "revenue": 50000 }
-    ],
-    "low_stock_items": []
-  }
-}
-
-// Expected Response Body dari FastAPI (AE):
-{
-  "status": "SUCCESS", // "SUCCESS" | "OUT_OF_CONTEXT"
-  "answer": "Menu terlaris bulan ini adalah Kopi Liong (10 terjual).",
-  "referenced_metrics": ["top_selling_items", "monthly_revenue"]
-}`}
-              </pre>
-              <p className="text-espresso-600">
-                Field opsional: <code>period_status</code> berisi{" "}
-                <code>&quot;IN_PROGRESS&quot;</code> untuk bulan berjalan atau{" "}
-                <code>&quot;COMPLETED&quot;</code> untuk bulan yang sudah
-                selesai, <code>monthly_history</code> berisi maksimal 12 bulan
-                menaik (bulan kosong tetap disertakan dengan nilai 0) untuk
-                perbandingan antarbulan, serta <code>period_source</code> (
-                <code>explicit</code>, <code>relative</code>,{" "}
-                <code>sticky</code>, <code>default</code>) dan{" "}
-                <code>period_assumed</code> yang menandai periode hasil
-                substitusi otomatis. Payload lama tanpa field-field tersebut
-                tetap kompatibel.
-              </p>
-            </div>
           </div>
         </div>
       )}
