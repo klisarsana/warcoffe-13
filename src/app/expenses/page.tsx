@@ -256,7 +256,7 @@ export default function ExpensesPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT: Add Expense Form (4 cols) */}
         <form
           onSubmit={handleCreateExpense}
@@ -365,7 +365,7 @@ export default function ExpensesPage() {
         </form>
 
         {/* RIGHT: Expense History & Monthly Summary (8 cols) */}
-        <div className="lg:col-span-8 space-y-4">
+        <div className="lg:col-span-8 flex flex-col gap-4">
           <div className="bg-white rounded-xl p-4 border border-espresso-200 flex items-center justify-between">
             <div>
               <span className="text-xs text-espresso-600 font-medium">
@@ -383,6 +383,7 @@ export default function ExpensesPage() {
           <ExpenseCategoryChart
             expenses={filteredExpenses}
             periodLabel={formatPeriodID(period)}
+            className="flex-1"
           />
         </div>
       </div>

@@ -40,9 +40,14 @@ function CategoryTooltip({ active, payload }: TooltipProps<number, string>) {
 type ExpenseCategoryChartProps = {
   expenses: ExpenseRecord[];
   periodLabel: string;
+  className?: string;
 };
 
-export function ExpenseCategoryChart({ expenses, periodLabel }: ExpenseCategoryChartProps) {
+export function ExpenseCategoryChart({
+  expenses,
+  periodLabel,
+  className,
+}: ExpenseCategoryChartProps) {
   const rows = useMemo(
     () => summarizeExpensesByCategory(expenses, EXPENSE_CATEGORIES),
     [expenses]
@@ -52,11 +57,13 @@ export function ExpenseCategoryChart({ expenses, periodLabel }: ExpenseCategoryC
   if (rows.length === 0) return null;
 
   return (
-    <section className="bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm">
+    <section
+      className={`bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col ${className ?? ""}`}
+    >
       <h2 className="text-sm font-bold text-espresso-900">Komposisi Pengeluaran per Kategori</h2>
       <p className="text-xs text-espresso-500">{periodLabel}</p>
 
-      <div className="mt-4 flex flex-col sm:flex-row items-center gap-6">
+      <div className="mt-4 flex flex-1 flex-col sm:flex-row items-center gap-6">
         <div className="relative h-44 w-44 shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
