@@ -127,7 +127,7 @@ export default function TransactionsPage() {
         id: tx.id,
         dateKey: getRecordDateKey(tx.transaction_date),
         timestamp: tx.transaction_date,
-        title: `${tx.transaction_number} — ${itemSummary || "Penjualan POS"}`,
+        title: `${tx.transaction_number} - ${itemSummary || "Penjualan POS"}`,
         categoryLabel: uniqueCats || "Penjualan Menu",
         amount: tx.total_amount,
         paymentMethod: tx.payment_method,

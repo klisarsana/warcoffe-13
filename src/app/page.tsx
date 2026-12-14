@@ -99,7 +99,7 @@ export default function OwnerLoginPage() {
             </div>
           )}
 
-          {/* Supabase Unconfigured State — No Fake Auth Allowed */}
+          {/* Supabase Unconfigured State - No Fake Auth Allowed */}
           {!isConfigured ? (
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs space-y-2">

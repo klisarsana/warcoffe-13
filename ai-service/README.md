@@ -1,4 +1,4 @@
-# Warcoffe 13 — AI Text-to-Draft & Business Chat Service
+# Warcoffe 13 - AI Text-to-Draft & Business Chat Service
 
 Service Python/FastAPI yang mengubah kalimat transaksi sehari-hari menjadi **draft transaksi** yang wajib dikonfirmasi pemilik sebelum disimpan ke database, serta menjawab pertanyaan bisnis dari ringkasan data.
 
@@ -146,9 +146,9 @@ Dataset latih dibuat dari 57 item menu resmi. Setiap item menghasilkan variasi k
 
 Evaluasi memakai tiga skenario:
 
-1. **Random split 80/20** — variasi kalimat dengan item yang sudah pernah dilihat model.
-2. **Group split 80/20 berdasarkan item** — mengukur generalisasi ke nama menu yang belum pernah dilihat model.
-3. **Manual test set 40 kalimat** — ditulis terpisah dan tidak dipakai saat training.
+1. **Random split 80/20** - variasi kalimat dengan item yang sudah pernah dilihat model.
+2. **Group split 80/20 berdasarkan item** - mengukur generalisasi ke nama menu yang belum pernah dilihat model.
+3. **Manual test set 40 kalimat** - ditulis terpisah dan tidak dipakai saat training.
 
 Ditambah **5-fold StratifiedGroupKFold** dengan grup berupa item menu untuk menghindari kebocoran data.
 
@@ -717,12 +717,12 @@ Redeploy Vercel. Route proxy Next.js memakai timeout 12–15 detik; jika perlu, 
 
 ## 13. Dokumentasi Terkait
 
-- [README utama](../README.md) — gambaran project, modul, setup, keamanan.
-- [Panduan Deployment](../docs/DEPLOYMENT.md) — deploy Vercel + Supabase + service AI, opsi gratis, troubleshooting.
-- [Panduan Pengguna](../docs/PANDUAN_PENGGUNA.md) — panduan non-teknis untuk pemilik/staf.
-- [Model Artifacts](./models/README.md) — file model dan cara membuat ulang.
-- [Katalog menu](./data/menu_catalog.json) — 57 item menu untuk service AI.
-- [Schema Supabase](../supabase/schema.sql) — tabel, grant, RLS.
+- [README utama](../README.md) - gambaran project, modul, setup, keamanan.
+- [Panduan Deployment](../docs/DEPLOYMENT.md) - deploy Vercel + Supabase + service AI, opsi gratis, troubleshooting.
+- [Panduan Pengguna](../docs/PANDUAN_PENGGUNA.md) - panduan non-teknis untuk pemilik/staf.
+- [Model Artifacts](./models/README.md) - file model dan cara membuat ulang.
+- [Katalog menu](./data/menu_catalog.json) - 57 item menu untuk service AI.
+- [Schema Supabase](../supabase/schema.sql) - tabel, grant, RLS.
 
 ---
 

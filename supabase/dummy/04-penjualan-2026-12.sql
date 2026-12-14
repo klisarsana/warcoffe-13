@@ -1,5 +1,5 @@
 -- ============================================================================
--- WARCOFFE 13 — DATA DUMMY UJI COBA: PENJUALAN DESEMBER 2026 (299 transaksi)
+-- WARCOFFE 13 - DATA DUMMY UJI COBA: PENJUALAN DESEMBER 2026 (299 transaksi)
 -- Dibuat otomatis oleh scripts/generate-dummy-data.ts (jangan diedit manual).
 -- Jalankan di Supabase Dashboard -> SQL Editor, berurutan sesuai nomor file.
 -- Seluruh data bertanda is_demo = TRUE dan ID diawali 'demo-'.

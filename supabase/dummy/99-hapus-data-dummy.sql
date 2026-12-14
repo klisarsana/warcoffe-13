@@ -1,5 +1,5 @@
 -- ============================================================================
--- WARCOFFE 13 — HAPUS SELURUH DATA DUMMY UJI COBA
+-- WARCOFFE 13 - HAPUS SELURUH DATA DUMMY UJI COBA
 -- Menghapus hanya data ber-ID 'demo-' (data asli tidak tersentuh).
 -- ============================================================================
 

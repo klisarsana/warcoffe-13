@@ -19,11 +19,11 @@ Angka di bawah dihitung dari data yang sama persis dengan isi file SQL. Gunakan 
 
 Menu terlaris (berdasarkan jumlah terjual):
 
-1. Kopi Hitam — 145 terjual (Rp580.000)
-2. Teh Manis — 109 terjual (Rp396.000)
-3. Indomie Telur — 105 terjual (Rp1.155.000)
-4. Mie Goreng + Telur — 99 terjual (Rp1.089.000)
-5. Milo — 73 terjual (Rp441.000)
+1. Kopi Hitam - 145 terjual (Rp580.000)
+2. Teh Manis - 109 terjual (Rp396.000)
+3. Indomie Telur - 105 terjual (Rp1.155.000)
+4. Mie Goreng + Telur - 99 terjual (Rp1.089.000)
+5. Milo - 73 terjual (Rp441.000)
 
 Pengeluaran per kategori:
 
@@ -40,11 +40,11 @@ Metode pembayaran: TUNAI 553x, QRIS 276x, TRANSFER 40x
 
 Menu terlaris (berdasarkan jumlah terjual):
 
-1. Kopi Hitam — 146 terjual (Rp584.000)
-2. Teh Manis — 140 terjual (Rp513.000)
-3. Indomie Telur — 99 terjual (Rp1.089.000)
-4. Teh Botol Original — 96 terjual (Rp480.000)
-5. Mie Goreng + Telur — 81 terjual (Rp891.000)
+1. Kopi Hitam - 146 terjual (Rp584.000)
+2. Teh Manis - 140 terjual (Rp513.000)
+3. Indomie Telur - 99 terjual (Rp1.089.000)
+4. Teh Botol Original - 96 terjual (Rp480.000)
+5. Mie Goreng + Telur - 81 terjual (Rp891.000)
 
 Pengeluaran per kategori:
 
@@ -60,11 +60,11 @@ Metode pembayaran: TUNAI 592x, QRIS 342x, TRANSFER 56x
 
 Menu terlaris (berdasarkan jumlah terjual):
 
-1. Kopi Hitam — 156 terjual (Rp624.000)
-2. Teh Manis — 133 terjual (Rp451.000)
-3. Indomie Telur — 85 terjual (Rp935.000)
-4. Good Day Vanilla — 74 terjual (Rp402.000)
-5. Good Day Mocacino — 69 terjual (Rp374.000)
+1. Kopi Hitam - 156 terjual (Rp624.000)
+2. Teh Manis - 133 terjual (Rp451.000)
+3. Indomie Telur - 85 terjual (Rp935.000)
+4. Good Day Vanilla - 74 terjual (Rp402.000)
+5. Good Day Mocacino - 69 terjual (Rp374.000)
 
 Pengeluaran per kategori:
 
@@ -81,11 +81,11 @@ Metode pembayaran: TUNAI 563x, QRIS 359x, TRANSFER 53x
 
 Menu terlaris (berdasarkan jumlah terjual):
 
-1. Teh Manis — 50 terjual (Rp165.000)
-2. Teh Botol Original — 37 terjual (Rp185.000)
-3. Kopi Hitam — 36 terjual (Rp144.000)
-4. Good Day Mocacino — 30 terjual (Rp166.000)
-5. Indomie Telur — 24 terjual (Rp264.000)
+1. Teh Manis - 50 terjual (Rp165.000)
+2. Teh Botol Original - 37 terjual (Rp185.000)
+3. Kopi Hitam - 36 terjual (Rp144.000)
+4. Good Day Mocacino - 30 terjual (Rp166.000)
+5. Indomie Telur - 24 terjual (Rp264.000)
 
 Pengeluaran per kategori:
 
@@ -112,7 +112,7 @@ Penjualan hari ini: Rp149.000 dari 12 transaksi.
 | Dalgona | 9 porsi | 15 |
 | Seblak Ceker Tulangan | 6 porsi | 10 |
 
-Catatan stok: Stok Keluar direkap per minggu (Minggu malam) dan terakhir pada 9 Des malam, jadi penjualan 10 Des belum mengurangi stok — sama seperti alur pencatatan manual di menu Stok.
+Catatan stok: Stok Keluar direkap per minggu (Minggu malam) dan terakhir pada 9 Des malam, jadi penjualan 10 Des belum mengurangi stok - sama seperti alur pencatatan manual di menu Stok.
 
 ## Contoh pertanyaan untuk AI Assistant
 

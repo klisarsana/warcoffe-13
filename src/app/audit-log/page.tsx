@@ -436,14 +436,14 @@ export default function AuditLogPage() {
 
                       const beforeStr =
                         beforeVal === undefined
-                          ? "—"
+                          ? "-"
                           : typeof beforeVal === "object"
                           ? JSON.stringify(beforeVal)
                           : String(beforeVal);
 
                       const afterStr =
                         afterVal === undefined
-                          ? "—"
+                          ? "-"
                           : typeof afterVal === "object"
                           ? JSON.stringify(afterVal)
                           : String(afterVal);

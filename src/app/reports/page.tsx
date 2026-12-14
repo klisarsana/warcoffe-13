@@ -149,7 +149,7 @@ export default function ReportsPage() {
               <span className="px-2 py-0.5 rounded bg-espresso-100 text-espresso-800 font-bold">
                 DATA KOSONG (0 Transaksi Tercatat)
               </span>{" "}
-              — Sistem tidak menampilkan angka simulasi palsu.
+              - Sistem tidak menampilkan angka simulasi palsu.
             </span>
           ) : summary.has_demo_data ? (
             <span className="text-amber-900">

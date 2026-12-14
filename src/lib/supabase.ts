@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — SUPABASE CLIENT & PERSISTENCE ADAPTER
+// WARCOFFE 13 - SUPABASE CLIENT & PERSISTENCE ADAPTER
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 // Mendukung 2 mode penyimpanan:

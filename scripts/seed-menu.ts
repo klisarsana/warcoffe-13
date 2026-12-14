@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — ADMINISTRATIVE MENU CATALOG SEED SCRIPT (57 ITEMS)
+// WARCOFFE 13 - ADMINISTRATIVE MENU CATALOG SEED SCRIPT (57 ITEMS)
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 // Jalankan di server/CLI dengan: npm run seed
@@ -23,7 +23,7 @@ import {
 
 async function runSeed() {
   console.log("============================================================");
-  console.log("WARCOFFE 13 — SEED KATALOG MENU AWAL (57 ITEM)");
+  console.log("WARCOFFE 13 - SEED KATALOG MENU AWAL (57 ITEM)");
   console.log("============================================================");
   console.log(`Total Kategori : ${INITIAL_MENU_CATEGORIES.length}`);
   console.log(`Total Menu Seed: ${INITIAL_MENU_ITEMS.length} (Wajib 57 entri)`);

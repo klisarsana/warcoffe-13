@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — GENERATOR DATA DUMMY (UJI COBA) ±3 BULAN
+// WARCOFFE 13 - GENERATOR DATA DUMMY (UJI COBA) ±3 BULAN
 // ============================================================================
 // Jalankan: npx tsx scripts/generate-dummy-data.ts
 //
@@ -272,7 +272,7 @@ function soldBetween(itemId: string, from: string, to: string): number {
 }
 
 // ---------------------------------------------------------------------------
-// 2. STOK — INITIAL, IN (restok Senin), OUT (rekap penjualan Minggu malam),
+// 2. STOK - INITIAL, IN (restok Senin), OUT (rekap penjualan Minggu malam),
 //    ADJUSTMENT (opname akhir bulan)
 // ---------------------------------------------------------------------------
 interface Movement {
@@ -575,7 +575,7 @@ BEGIN
 END $$;
 `;
 const header = (title: string, extra = "") => `-- ============================================================================
--- WARCOFFE 13 — DATA DUMMY UJI COBA: ${title}
+-- WARCOFFE 13 - DATA DUMMY UJI COBA: ${title}
 -- Dibuat otomatis oleh scripts/generate-dummy-data.ts (jangan diedit manual).
 -- Jalankan di Supabase Dashboard -> SQL Editor, berurutan sesuai nomor file.
 -- Seluruh data bertanda is_demo = TRUE dan ID diawali 'demo-'.
@@ -717,7 +717,7 @@ WHERE s.menu_item_id = m.id AND s.id LIKE 'demo-stk-%' AND s.menu_name_snapshot 
 
 {
   const sql = `-- ============================================================================
--- WARCOFFE 13 — HAPUS SELURUH DATA DUMMY UJI COBA
+-- WARCOFFE 13 - HAPUS SELURUH DATA DUMMY UJI COBA
 -- Menghapus hanya data ber-ID 'demo-' (data asli tidak tersentuh).
 -- ============================================================================
 
@@ -772,7 +772,7 @@ for (const mk of months) {
   const pay = new Map<string, number>();
   for (const t of txs) pay.set(t.payment_method, (pay.get(t.payment_method) ?? 0) + 1);
   lines.push("", `## ${namaBulan(mk + "-01")}`, "", "Menu terlaris (berdasarkan jumlah terjual):", "");
-  top.forEach(([id, a], i) => lines.push(`${i + 1}. ${menuName(menuById.get(id)!)} — ${a.qty} terjual (${rp(a.rev)})`));
+  top.forEach(([id, a], i) => lines.push(`${i + 1}. ${menuName(menuById.get(id)!)} - ${a.qty} terjual (${rp(a.rev)})`));
   lines.push("", "Pengeluaran per kategori:", "");
   for (const c of EXP_CATS) if (byCat.get(c)) lines.push(`- ${c}: ${rp(byCat.get(c)!)}`);
   lines.push("", `Metode pembayaran: ${["TUNAI", "QRIS", "TRANSFER"].map((p) => `${p} ${pay.get(p) ?? 0}x`).join(", ")}`);
@@ -784,7 +784,7 @@ for (const m of activeMenu) {
   const s = finalStock.get(m.id)!;
   if (s <= threshold(m)) lines.push(`| ${m.name} | ${s} ${m.stock_unit} | ${threshold(m)} |`);
 }
-lines.push("", "Catatan stok: Stok Keluar direkap per minggu (Minggu malam) dan terakhir pada 9 Des malam, jadi penjualan 10 Des belum mengurangi stok — sama seperti alur pencatatan manual di menu Stok.", "");
+lines.push("", "Catatan stok: Stok Keluar direkap per minggu (Minggu malam) dan terakhir pada 9 Des malam, jadi penjualan 10 Des belum mengurangi stok - sama seperti alur pencatatan manual di menu Stok.", "");
 lines.push("## Contoh pertanyaan untuk AI Assistant", "");
 lines.push("- Berapa total pemasukan bulan November 2026?", "- Menu apa yang paling laris bulan ini?", "- Barang apa saja yang stoknya hampir habis?", "- Berapa selisih bersih bulan Oktober dibanding September?", "- Pengeluaran terbesar bulan November untuk kategori apa?");
 lines.push("", "Contoh kalimat untuk fitur Draft Transaksi AI:", "", "- \"jual kopi hitam 2, indomie telur 1, bayar tunai 20 ribu\"", "- \"beli gas lpg 3 kg 22 ribu\"", "- \"tadi beli es batu 15rb\"");

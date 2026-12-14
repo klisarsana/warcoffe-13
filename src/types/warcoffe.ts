@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 MANAGEMENT SYSTEM — TYPESCRIPT DOMAIN MODELS & API CONTRACTS
+// WARCOFFE 13 MANAGEMENT SYSTEM - TYPESCRIPT DOMAIN MODELS & API CONTRACTS
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 

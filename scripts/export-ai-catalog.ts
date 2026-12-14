@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — EXPORT KATALOG MENU UNTUK AI SERVICE
+// WARCOFFE 13 - EXPORT KATALOG MENU UNTUK AI SERVICE
 // ============================================================================
 // Script ini mengekspor 57 item menu dari seed TypeScript ke JSON yang dipakai
 // oleh service Python untuk:

@@ -1,5 +1,5 @@
 -- ============================================================================
--- WARCOFFE 13 — DATA DUMMY UJI COBA: PENGELUARAN OPERASIONAL (247 catatan)
+-- WARCOFFE 13 - DATA DUMMY UJI COBA: PENGELUARAN OPERASIONAL (247 catatan)
 -- Dibuat otomatis oleh scripts/generate-dummy-data.ts (jangan diedit manual).
 -- Jalankan di Supabase Dashboard -> SQL Editor, berurutan sesuai nomor file.
 -- Seluruh data bertanda is_demo = TRUE dan ID diawali 'demo-'.

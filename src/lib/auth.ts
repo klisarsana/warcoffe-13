@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — SUPABASE AUTHENTICATION HELPERS (OWNER-ONLY FLOW)
+// WARCOFFE 13 - SUPABASE AUTHENTICATION HELPERS (OWNER-ONLY FLOW)
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 // Aturan Keamanan:

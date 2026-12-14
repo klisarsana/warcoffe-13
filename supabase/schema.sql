@@ -1,5 +1,5 @@
 -- ============================================================================
--- WARCOFFE 13 MANAGEMENT SYSTEM — SUPABASE POSTGRESQL SCHEMA
+-- WARCOFFE 13 MANAGEMENT SYSTEM - SUPABASE POSTGRESQL SCHEMA
 -- Capstone Project Asah 2026 | Team ID: A26-CS187
 -- UMKM: Warcoffe 13
 -- ============================================================================
@@ -176,7 +176,7 @@ TO authenticated;
 GRANT SELECT, INSERT ON TABLE public.audit_logs TO authenticated;
 
 -- ============================================================================
--- 8. ROW LEVEL SECURITY (RLS) — STRICT OWNER-ONLY POLICIES
+-- 8. ROW LEVEL SECURITY (RLS) - STRICT OWNER-ONLY POLICIES
 -- Seluruh policy lama dihapus dan diganti dengan pemeriksaan public.is_warcoffe_owner().
 -- ============================================================================
 ALTER TABLE public.menu_categories ENABLE ROW LEVEL SECURITY;

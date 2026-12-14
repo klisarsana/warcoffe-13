@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — AUTOMATED VALIDATION & BUSINESS CALCULATION TESTS
+// WARCOFFE 13 - AUTOMATED VALIDATION & BUSINESS CALCULATION TESTS
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 // Jalankan dengan: npm test

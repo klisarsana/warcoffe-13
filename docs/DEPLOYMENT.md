@@ -41,13 +41,13 @@ flowchart LR
 | Service AI FastAPI | Tidak | Hugging Face Spaces, Render, Railway, Cloud Run, atau Oracle Cloud |
 | Gemini API | Tidak | Google AI Studio (opsional; tanpa key chat memakai fallback aturan) |
 
-**Poin penting:** Vercel hanya menghosting aplikasi Next.js. Service AI Python/FastAPI **tidak bisa ikut dalam project Vercel yang sama**. Service AI harus di-host terpisah, atau fitur AI dinonaktifkan sementara.
+**Poin penting:** Vercel dipakai untuk aplikasi Next.js. Service AI Python/FastAPI **tidak cocok dijalankan sebagai service persisten di project Vercel yang sama**. Host service AI secara terpisah, atau nonaktifkan fitur AI sementara.
 
 ---
 
 ## 2. Pilih Jalur Deployment
 
-### Jalur A — Website saja (paling cepat)
+### Jalur A - Website saja (paling cepat)
 
 Cocok untuk demo fitur inti: login, dashboard, POS, transaksi, menu, stok, pengeluaran, laporan, dan audit log.
 
@@ -56,7 +56,7 @@ Cocok untuk demo fitur inti: login, dashboard, POS, transaksi, menu, stok, penge
 - Biarkan `AI_SERVICE_URL` kosong.
 - Halaman AI akan menampilkan status service unavailable.
 
-### Jalur B — Website + AI (lengkap)
+### Jalur B - Website + AI (lengkap)
 
 Cocok untuk demo capstone penuh.
 
@@ -80,7 +80,7 @@ Cocok untuk demo capstone penuh.
 - [ ] Sudah punya akun Vercel, Supabase, dan (opsional) akun host AI.
 - [ ] Sudah menyiapkan email/password owner untuk login.
 
-> Hasil `npm audit` pada lockfile saat dokumen ini dibuat menunjukkan 1 critical dan 2 high pada `next`, `postcss`, dan `sharp`. Sebelum production, pertimbangkan upgrade patch Next.js 15.x dan jalankan ulang build/test.
+> **Status dependency (14 Desember 2026):** `npm audit --omit=dev` menunjukkan **0 critical**, 2 high, dan 6 moderate pada dependency produksi. Commit `df236cf` sudah memperbarui lockfile dan menutup temuan critical. Tetap jalankan `npm audit` dan `npm run build` sebelum production karena advisory dapat berubah.
 
 ---
 
@@ -122,7 +122,7 @@ npm run seed
 
 Script `npm run seed` membaca environment variables dari shell dan tidak otomatis memuat `.env.local`.
 
-> Jalankan schema pada project baru. Jika dijalankan ulang pada project yang sudah punya policy dengan nama sama, `CREATE POLICY` bisa error “already exists”. Untuk rerun, hapus policy lama terlebih dahulu atau gunakan migration.
+> Schema ini menghapus policy bernama sama sebelum membuat ulang, sehingga aman dijalankan ulang pada project yang dibuat dengan schema ini. Jika memakai schema lama/custom, periksa policy manual terlebih dahulu.
 
 ### 4.3 Buat akun owner
 
@@ -220,6 +220,8 @@ Klik **Deploy**. Setelah selesai:
 2. Login dengan akun owner.
 3. Pastikan dashboard menampilkan data dan tidak ada peringatan penyimpanan lokal.
 4. Update **Site URL** Supabase ke domain Vercel.
+
+> Repository ini **belum mencantumkan URL deployment publik**. Setelah deploy berhasil, catat URL tersebut di README utama dan dokumen learning path agar status “akses publik” dapat diverifikasi.
 
 ### 5.4 Custom domain
 
@@ -421,7 +423,7 @@ Jika `AI_SERVICE_URL` kosong, fitur inti tetap berjalan; halaman AI akan menampi
 - [ ] Tambah/edit/hapus menu.
 - [ ] Isi stok awal, stok masuk, stok keluar, dan opname.
 - [ ] Tambah/edit/hapus pengeluaran.
-- [ ] Buka laporan bulanan dan ekspor CSV.
+- [ ] Buka laporan bulanan dan ekspor CSV, Excel, serta PDF.
 - [ ] Buka audit log dan cek aktivitas tercatat.
 - [ ] Logout dan pastikan route terproteksi tidak bisa diakses.
 
@@ -452,12 +454,12 @@ Jika `AI_SERVICE_URL` kosong, fitur inti tetap berjalan; halaman AI akan menampi
 | “Menggunakan penyimpanan lokal” | Query Supabase gagal/RLS menolak | Cek schema, role owner, key, dan console browser |
 | “Supabase belum di-migrasi” | Tabel belum dibuat | Jalankan `supabase/schema.sql` |
 | `npm run seed` gagal | Service role key kosong atau env belum diekspor ke shell | Isi `.env.local`, jalankan `set -a; source .env.local; set +a`, lalu `npm run seed`; alternatifnya jalankan `seed.sql` |
-| Policy already exists | Schema dijalankan ulang | Hapus policy lama atau gunakan migration |
+| Policy already exists | Memakai schema lama/custom | Periksa dan hapus policy lama, atau gunakan migration |
 | AI 503 | `AI_SERVICE_URL` kosong/salah atau service mati | Deploy AI, isi URL, redeploy Vercel |
 | AI timeout | Cold start atau service lambat | Hangatkan service, naikkan timeout/maxDuration, gunakan plan selalu aktif |
 | AI health `degraded` | Model `.joblib` tidak ditemukan | Pastikan folder `models/` ikut ter-deploy dan path benar |
 | Data berbeda antar perangkat | Local fallback | Perbaiki Supabase/RLS |
-| CSV kosong | Bulan tanpa data | Pilih bulan lain |
+| Ekspor kosong | Periode tanpa data | Pilih periode lain |
 | Build Vercel tidak melihat env | Env ditambahkan setelah build | Redeploy |
 
 ---
@@ -512,7 +514,11 @@ Jika `AI_SERVICE_URL` kosong, fitur inti tetap berjalan; halaman AI akan menampi
 ## 13. Referensi
 
 - [README utama](../README.md)
+- [Pusat Dokumentasi](./README.md)
+- [Gambaran Proyek](./GAMBARAN_PROYEK.md)
+- [Menjalankan Proyek](./MENJALANKAN_PROYEK.md)
 - [Panduan Pengguna](./PANDUAN_PENGGUNA.md)
+- [Integrasi AI](./INTEGRASI_AI.md)
 - [Service AI](../ai-service/README.md)
 - [Model Artifacts](../ai-service/models/README.md)
 - [Schema Supabase](../supabase/schema.sql)
@@ -524,4 +530,4 @@ Jika `AI_SERVICE_URL` kosong, fitur inti tetap berjalan; halaman AI akan menampi
 
 ---
 
-*Terakhir diperbarui: 26 November 2026.*
+*Terakhir diperbarui: 14 Desember 2026.*

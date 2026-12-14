@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — AI ANALYSIS PERIOD RESOLVER
+// WARCOFFE 13 - AI ANALYSIS PERIOD RESOLVER
 // ============================================================================
 // Fungsi murni untuk menentukan periode analisis AI dari pertanyaan pengguna.
 // Tidak memakai React/Next dan tidak membaca waktu lokal perangkat: bulan
@@ -125,7 +125,7 @@ const CURRENT_MONTH_PATTERN = /\bbulan\s+ini\b/gi;
 const PREVIOUS_MONTH_PATTERN = /\bbulan\s+(?:lalu|kemarin|sebelumnya)\b/gi;
 
 const RANGE_SEPARATOR_PATTERN =
-  /^(?:sampai(?:\s+dengan)?|hingga|s\.?\s?d\.?|s\/d|sd|[-–—])$/i;
+  /^(?:sampai(?:\s+dengan)?|hingga|s\.?\s?d\.?|s\/d|sd|[-–-])$/i;
 
 interface ExplicitMention {
   month: number;

@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — AI MONTHLY HISTORY (12 BULAN)
+// WARCOFFE 13 - AI MONTHLY HISTORY (12 BULAN)
 // ============================================================================
 
 import { calculateMonthlySummary } from "@/lib/calculations";

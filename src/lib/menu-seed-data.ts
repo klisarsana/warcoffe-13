@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — KATALOG MENU SEED RESMI (57 ITEM)
+// WARCOFFE 13 - KATALOG MENU SEED RESMI (57 ITEM)
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 // Aturan Ketat:

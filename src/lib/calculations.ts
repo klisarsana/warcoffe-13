@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — BUSINESS CALCULATIONS & INPUT VALIDATION
+// WARCOFFE 13 - BUSINESS CALCULATIONS & INPUT VALIDATION
 // Capstone Project Asah 2026 | Team ID: A26-CS187
 // ============================================================================
 // Semua perhitungan rekap dan dashboard bersumber murni dari record transaksi

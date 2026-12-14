@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — EKSPOR LAPORAN (CSV, EXCEL, PDF)
+// WARCOFFE 13 - EKSPOR LAPORAN (CSV, EXCEL, PDF)
 // Library Excel & PDF dimuat saat dibutuhkan agar halaman tetap ringan.
 // ============================================================================
 
@@ -305,7 +305,7 @@ export async function buildReportWorkbook(data: ReportExportData): Promise<Array
 // Font bawaan PDF hanya mendukung Latin; karakter lain diganti agar tidak rusak.
 function pdfText(value: string): string {
   return value
-    .replace(/[–—]/g, "-")
+    .replace(/[–-]/g, "-")
     .replace(/•/g, "-")
     .replace(/[^\x20-\x7E -ÿ]/g, "?");
 }

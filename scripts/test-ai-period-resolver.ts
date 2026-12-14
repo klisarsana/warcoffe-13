@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — AI PERIOD RESOLVER TESTS
+// WARCOFFE 13 - AI PERIOD RESOLVER TESTS
 // ============================================================================
 // Jalankan dengan: npx tsx scripts/test-ai-period-resolver.ts
 // Menguji resolver periode analisis AI yang murni (tanpa UI/backend).

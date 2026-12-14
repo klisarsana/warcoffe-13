@@ -1,5 +1,5 @@
 // ============================================================================
-// WARCOFFE 13 — INDONESIAN LOCALE (id-ID), RUPIAH (IDR), & CSV UTILITIES
+// WARCOFFE 13 - INDONESIAN LOCALE (id-ID), RUPIAH (IDR), & CSV UTILITIES
 // ============================================================================
 
 import { MenuItem, MenuVariantOption } from "@/types/warcoffe";
