@@ -17,9 +17,9 @@ Dokumen ini ditujukan untuk **developer atau operator** yang akan menjalankan Wa
 7. [Menghubungkan Vercel dan Service AI](#7-menghubungkan-vercel-dan-service-ai)
 8. [Verifikasi End-to-End](#8-verifikasi-end-to-end)
 9. [Troubleshooting](#9-troubleshooting)
-10. [Rollback & Maintenance](#10-rollback--maintenance)
+10. [Rollback & Maintenance](#10-rollback-maintenance)
 11. [Checklist Keamanan](#11-checklist-keamanan)
-12. [Catatan Biaya & Kuota](#12-catatan-biaya--kuota)
+12. [Catatan Biaya & Kuota](#12-catatan-biaya-kuota)
 13. [Referensi](#13-referensi)
 
 ---

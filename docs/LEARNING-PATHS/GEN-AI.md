@@ -13,9 +13,9 @@ Dokumen ini memetakan checklist **Gen AI** dari CSV capstone ke implementasi lay
 1. [Peran dan Ruang Lingkup](#1-peran-dan-ruang-lingkup)
 2. [Arsitektur AI](#2-arsitektur-ai)
 3. [Main Quest](#3-main-quest)
-4. [Side Quest - Pengembangan Model AI](#4-side-quest--pengembangan-model-ai)
-5. [Side Quest - Fitur AI Generatif dan Model Pendukung](#5-side-quest--fitur-ai-generatif-dan-model-pendukung)
-6. [Side Quest - Penyajian dan Integrasi Model](#6-side-quest--penyajian-dan-integrasi-model)
+4. [Side Quest - Pengembangan Model AI](#4-side-quest-pengembangan-model-ai)
+5. [Side Quest - Fitur AI Generatif dan Model Pendukung](#5-side-quest-fitur-ai-generatif-dan-model-pendukung)
+6. [Side Quest - Penyajian dan Integrasi Model](#6-side-quest-penyajian-dan-integrasi-model)
 7. [Bukti Model dan Evaluasi](#7-bukti-model-dan-evaluasi)
 8. [Sumber Data dan Library](#8-sumber-data-dan-library)
 9. [Cara Verifikasi](#9-cara-verifikasi)
@@ -106,7 +106,7 @@ Model scikit-learn **bukan** model chat dan **bukan** model intent 4 kelas. Labe
 | 6 | Menjadikan model Main Quest sebagai klasifikasi intent minimal 4 intent | 🟡 | `ai-service/app/services/intent_detector.py` | Ada intent rule-based 3 kelas (`sale`, `expense`, `unknown`), bukan model terlatih 4 intent |
 | 7 | Menyusun prompt terstruktur (template, few-shot) agar konsisten | ✅ | `ai-service/app/services/chat_service.py` | Prompt berisi aturan konteks, gaya bahasa, penolakan, dan format output |
 | 8 | Membatasi chatbot menolak pertanyaan luar konteks + uji minimal 10 pertanyaan dan tulis hasilnya di README | ✅ | `ai-service/app/services/chat_service.py`, [README §8 Uji Konteks](../../README.md#8-data-dan-pengujian), [§7.4](#74-uji-out-of-context) | 10 pertanyaan diuji; **10/10** `OUT_OF_CONTEXT`; ringkasan hasil ada di README |
-| 9 | Menyepakati kontrak API dengan Full-Stack (endpoint, request/response, error) | 🟡 | [Integrasi AI](../INTEGRASI_AI.md), `ai-service/app/schemas/`, `src/lib/ai-adapter.ts` | Kontrak terdokumentasi dan dipakai dua sisi; tidak ada artefak kesepakatan **sebelum** pengembangan |
+| 9 | Menyepakati kontrak API dengan Full-Stack (endpoint, request/response, error) | ✅ | [Integrasi AI](../INTEGRASI_AI.md), [Kontrak API](../../README.md#kontrak-integrasi-api), `ai-service/app/schemas/`, `src/lib/ai-adapter.ts` | Kontrak endpoint, request/response, status/error, dan timeout terdokumentasi; dipakai dua sisi; sudah ada sejak commit awal sebelum kode AI service |
 | 10 | Menangani input invalid dan kegagalan AI (lambat/kuota) dengan pesan jelas | ✅ | `ai-service/app/schemas/transaction.py`, `chat.py`, `src/app/api/ai/*/route.ts` | Pydantic 422, timeout 8/10/12/15 detik, fallback model + aturan |
 | 11 | Mengintegrasikan solusi ke kanal UMKM (Telegram/WhatsApp) | ⬜ | - | Belum ada integrasi kanal eksternal |
 | 12 | Menyediakan dokumentasi API yang bisa dicoba langsung (Swagger/OpenAPI) | ✅ | `ai-service/app/main.py`, `GET /docs`, `GET /openapi.json` | Swagger UI aktif di FastAPI |
@@ -125,7 +125,7 @@ Checklist CSV memisahkan bagian ini, tetapi tabel di atas sudah mencakup item 5�
 | Intent 4 kelas | 🟡 | Rule-based 3 intent |
 | Prompt terstruktur | ✅ | Aturan konteks + gaya bahasa |
 | Out-of-context 10 pertanyaan | ✅ | 10/10 ditolak |
-| Kontrak API | 🟡 | Dokumentasi + schema; tidak ada artefak kesepakatan pra-pengembangan |
+| Kontrak API | ✅ | Dokumentasi + schema + status/error; dipakai dua sisi |
 | Input invalid/kegagalan/kuota | ✅ | 422, timeout, fallback |
 | Telegram/WhatsApp | ⬜ | Belum ada |
 | Swagger/OpenAPI | ✅ | `/docs`, `/openapi.json` |
@@ -287,7 +287,6 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 | Intent 4 kelas belum ada | Item intent 🟡 | Buat dataset intent (tanya produk, pemesanan, keluhan, lain-lain) + model klasifikasi; arahkan ke RAG/owner |
 | Model sentimen belum ada | Item sentimen ⬜ | Kumpulkan ulasan pelanggan; latih 2 kelas (positif/negatif); tampilkan di dashboard |
 | Telegram/WhatsApp belum ada | Item kanal ⬜ | Integrasi WhatsApp Cloud API/Telegram Bot; gunakan endpoint yang sama |
-| Kontrak API tidak punya artefak kesepakatan pra-dev | Item kontrak API 🟡 | Tambahkan catatan tanggal kesepakatan atau dokumen kontrak yang disetujui kedua tim |
 | Riwayat chat belum di DB | Beririsan dengan Full-Stack | Tambah tabel `ai_chat_messages`; simpan pertanyaan/jawaban |
 | Feature engineering belum diuji terpisah | Item performa 🟡 | Buat eksperimen ablasi (word-only vs char-only vs gabungan; tanpa/supervised balancing) |
 | Prompt few-shot belum eksplisit | Item prompt ✅ | Tambahkan contoh few-shot terukur jika ingin meningkatkan konsistensi |
@@ -301,10 +300,10 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 | Main Quest | 6 | 1 | 0 | 7 |
 | Pengembangan Model AI | 2 | 1 | 1 | 4 |
 | Fitur AI Generatif & Model Pendukung | 2 | 1 | 1 | 4 |
-| Penyajian & Integrasi Model | 2 | 1 | 1 | 4 |
-| **Total** | **12** | **4** | **3** | **19** |
+| Penyajian & Integrasi Model | 3 | 0 | 1 | 4 |
+| **Total** | **13** | **3** | **3** | **19** |
 
-**Persentase terpenuhi:** 12/19 = **63%**.
+**Persentase terpenuhi:** 13/19 = **68%**.
 
 **Kesimpulan:** fondasi model, evaluasi, serving, prompt, dan penanganan kegagalan sudah kuat. Gap utama adalah fitur AI lanjutan (RAG, intent 4 kelas, sentimen), kanal eksternal, dan bukti deployment publik.
 

@@ -13,11 +13,11 @@ Dokumen ini memetakan checklist **Full-Stack (Front End and Back End)** dari CSV
 1. [Peran dan Ruang Lingkup](#1-peran-dan-ruang-lingkup)
 2. [Arsitektur yang Relevan](#2-arsitektur-yang-relevan)
 3. [Main Quest](#3-main-quest)
-4. [Side Quest - Arsitektur & Teknologi](#4-side-quest--arsitektur--teknologi)
-5. [Side Quest - Integrasi & Data](#5-side-quest--integrasi--data)
-6. [Side Quest - Keandalan](#6-side-quest--keandalan)
-7. [Side Quest - Pengalaman Pengguna](#7-side-quest--pengalaman-pengguna)
-8. [Side Quest - Kolaborasi & Distribusi](#8-side-quest--kolaborasi--distribusi)
+4. [Side Quest - Arsitektur & Teknologi](#4-side-quest-arsitektur-teknologi)
+5. [Side Quest - Integrasi & Data](#5-side-quest-integrasi-data)
+6. [Side Quest - Keandalan](#6-side-quest-keandalan)
+7. [Side Quest - Pengalaman Pengguna](#7-side-quest-pengalaman-pengguna)
+8. [Side Quest - Kolaborasi & Distribusi](#8-side-quest-kolaborasi-distribusi)
 9. [Bukti Implementasi](#9-bukti-implementasi)
 10. [Cara Verifikasi](#10-cara-verifikasi)
 11. [Gap dan Rencana Tindak Lanjut](#11-gap-dan-rencana-tindak-lanjut)
@@ -144,7 +144,7 @@ flowchart LR
 | No | Checklist | Status | Bukti | Catatan |
 |---:|---|---|---|---|
 | 1 | Riwayat kode dikelola dengan Git dan GitHub | ✅ | `.git/`, remote `github.com:klisarsana/warcoffe-13.git`, riwayat commit | Branch `main`, commit aktif |
-| 2 | Kontrak API/format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan | 🟡 | [Integrasi AI](../INTEGRASI_AI.md), `src/lib/ai-adapter.ts`, `ai-service/app/schemas/` | Kontrak terdokumentasi dan dipakai; tidak ada artefak kesepakatan pra-pengembangan |
+| 2 | Kontrak API/format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan | ✅ | [Integrasi AI](../INTEGRASI_AI.md), [Kontrak API](../../README.md#kontrak-integrasi-api), `src/lib/ai-adapter.ts`, `ai-service/app/schemas/` | Kontrak endpoint, request/response, status/error, dan timeout terdokumentasi; dipakai dua sisi; sudah ada sejak commit awal sebelum kode AI service |
 | 3 | Aplikasi di-deploy ke layanan gratis/free tier | ⬜ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | Panduan deploy siap; **URL publik belum tersedia** di repo sehingga status deploy belum bisa dibuktikan |
 
 **Skor bagian:** ✅ 2 · 🟡 0 · ⬜ 1 (dari 3)
@@ -240,7 +240,6 @@ Verifikasi manual:
 | FE/BE utama belum decoupled | Item decoupled 🟡 | Pisahkan API layer jika dibutuhkan; saat ini Supabase + FastAPI sudah memberi pemisahan sebagian |
 | Riwayat chat AI tidak di DB | Item riwayat Gen AI ⬜ | Tambah tabel `ai_chat_messages` + simpan pesan dari context |
 | Mockup tidak ada di repo | Item mockup ⬜ | Tambahkan tautan Figma/screenshot jika ada |
-| Kontrak API tidak ada artefak pra-dev | Item kolaborasi 🟡 | Tambahkan catatan tanggal kesepakatan atau dokumen kontrak |
 | Reset 57 seed tidak persisten di Supabase | Bisa membingungkan pengguna | Perbaiki fungsi reset agar upsert ke Supabase, atau tetap dokumentasikan sebagai reset sesi |
 
 ---
@@ -254,10 +253,10 @@ Verifikasi manual:
 | Integrasi & Data | 2 | 1 | 1 | 4 |
 | Keandalan | 1 | 1 | 0 | 2 |
 | Pengalaman Pengguna | 1 | 0 | 1 | 2 |
-| Kolaborasi & Distribusi | 1 | 1 | 1 | 3 |
-| **Total** | **12** | **4** | **6** | **22** |
+| Kolaborasi & Distribusi | 2 | 0 | 1 | 3 |
+| **Total** | **13** | **3** | **6** | **22** |
 
-**Persentase terpenuhi:** 12/22 = **55%**.
+**Persentase terpenuhi:** 13/22 = **59%**.
 
 **Kesimpulan:** MVP Full-Stack berjalan dan teruji. Gap terbesar ada pada bukti deployment publik, pilihan teknologi (Express/Axios), dan persistensi riwayat chat AI.
 

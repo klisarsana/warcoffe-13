@@ -10,7 +10,7 @@ Seluruh dokumentasi project **Warcoffe 13 Management System** (Capstone Asah 202
 
 | Saya adalah... | Baca berurutan |
 |---|---|
-| **Pemilik warung** | [Panduan Pengguna](PANDUAN_PENGGUNA.md) → [FAQ](PANDUAN_PENGGUNA.md#16-faq--troubleshooting) |
+| **Pemilik warung** | [Panduan Pengguna](PANDUAN_PENGGUNA.md) → [FAQ](PANDUAN_PENGGUNA.md#16-faq-troubleshooting) |
 | **Developer baru** | [Gambaran Proyek](GAMBARAN_PROYEK.md) → [Menjalankan Proyek](MENJALANKAN_PROYEK.md) → [Kamus Data](KAMUS_DATA.md) → [Integrasi AI](INTEGRASI_AI.md) |
 | **Reviewer / dosen capstone** | [Gambaran Proyek](GAMBARAN_PROYEK.md) → [Learning Paths](LEARNING-PATHS/README.md) → [Data & Pengujian](../README.md#8-data-dan-pengujian) |
 | **Operator / DevOps** | [Menjalankan Proyek](MENJALANKAN_PROYEK.md) → [Panduan Deployment](DEPLOYMENT.md) |
@@ -44,8 +44,8 @@ Seluruh dokumentasi project **Warcoffe 13 Management System** (Capstone Asah 202
 | Dokumen | Isi | Status |
 |---|---|---|
 | [Ringkasan Learning Paths](LEARNING-PATHS/README.md) | Indeks, matriks status, cara membaca bukti | - |
-| [Full-Stack](LEARNING-PATHS/FULL-STACK.md) | Main Quest + Side Quest Full-Stack, bukti, gap | ✅ 12 · 🟡 4 · ⬜ 6 |
-| [Gen AI](LEARNING-PATHS/GEN-AI.md) | Main Quest + Side Quest Gen AI, model, evaluasi, gap | ✅ 12 · 🟡 4 · ⬜ 3 |
+| [Full-Stack](LEARNING-PATHS/FULL-STACK.md) | Main Quest + Side Quest Full-Stack, bukti, gap | ✅ 13 · 🟡 3 · ⬜ 6 |
+| [Gen AI](LEARNING-PATHS/GEN-AI.md) | Main Quest + Side Quest Gen AI, model, evaluasi, gap | ✅ 13 · 🟡 3 · ⬜ 3 |
 | [Data Science](LEARNING-PATHS/DATA-SCIENCE.md) | Main Quest + Side Quest Data Science, data, model, gap | ✅ 16 · 🟡 4 · ⬜ 1 |
 
 ---

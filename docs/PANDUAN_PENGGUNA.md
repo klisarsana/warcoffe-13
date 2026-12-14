@@ -23,7 +23,7 @@ Panduan ini dibuat untuk **pemilik Warcoffe 13** yang memakai aplikasi sehari-ha
 13. [Audit Log](#13-audit-log)
 14. [Mode Penyimpanan Data](#14-mode-penyimpanan-data)
 15. [Alur Harian yang Disarankan](#15-alur-harian-yang-disarankan)
-16. [FAQ & Troubleshooting](#16-faq--troubleshooting)
+16. [FAQ & Troubleshooting](#16-faq-troubleshooting)
 17. [Glosarium](#17-glosarium)
 18. [Tips Keamanan](#18-tips-keamanan)
 

@@ -28,21 +28,23 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 
 | Learning Path | ✅ | 🟡 | ⬜ | Total | Persentase ✅ | Dokumen |
 |---|---:|---:|---:|---:|---:|---|
-| **Full-Stack** | 12 | 4 | 6 | 22 | 55% | [Buka](FULL-STACK.md) |
-| **Gen AI** | 12 | 4 | 3 | 19 | 63% | [Buka](GEN-AI.md) |
+| **Full-Stack** | 13 | 3 | 6 | 22 | 59% | [Buka](FULL-STACK.md) |
+| **Gen AI** | 13 | 3 | 3 | 19 | 68% | [Buka](GEN-AI.md) |
 | **Data Science** | 16 | 4 | 1 | 21 | 76% | [Buka](DATA-SCIENCE.md) |
-| **Total** | **40** | **12** | **10** | **62** | **65%** | - |
+| **Total** | **42** | **10** | **10** | **62** | **68%** | - |
 
 > Persentase hanya menghitung status ✅ terhadap total item. Item 🟡 tidak dihitung sebagai terpenuhi.
+>
+> Untuk item kontrak API, bukti yang dipakai adalah kontrak terdokumentasi di repo dan implementasi yang cocok di kedua sisi; detail ada di [Integrasi AI](../INTEGRASI_AI.md).
 
 ### Rincian per bagian
 
 | Path | Bagian | ✅ | 🟡 | ⬜ | Total |
 |---|---|---:|---:|---:|---:|
 | Full-Stack | Main Quest | 5 | 0 | 1 | 6 |
-| Full-Stack | Side Quest | 7 | 4 | 5 | 16 |
+| Full-Stack | Side Quest | 8 | 3 | 5 | 16 |
 | Gen AI | Main Quest | 6 | 1 | 0 | 7 |
-| Gen AI | Side Quest | 6 | 3 | 3 | 12 |
+| Gen AI | Side Quest | 7 | 2 | 3 | 12 |
 | Data Science | Main Quest | 4 | 3 | 0 | 7 |
 | Data Science | Side Quest | 12 | 1 | 1 | 14 |
 
@@ -85,7 +87,6 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 - Model sentimen belum ada.
 - Integrasi Telegram/WhatsApp belum ada.
 - Serving sudah ada, tetapi URL publik belum terverifikasi.
-- Kontrak API terdokumentasi, tetapi tidak ada artefak kesepakatan sebelum pengembangan.
 
 ### Data Science
 

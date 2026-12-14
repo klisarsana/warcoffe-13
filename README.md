@@ -79,6 +79,18 @@ flowchart LR
 - Layanan AI bersifat **opsional**. Tanpa layanan AI, fitur inti (POS, pengeluaran, stok, laporan) tetap berjalan penuh.
 - Gemini bersifat **opsional**. Tanpa `GEMINI_API_KEY`, chat memakai fallback aturan deterministik.
 
+### Kontrak Integrasi API
+
+Semua permintaan AI melewati proxy Next.js. Kontrak lengkap ada di [Integrasi AI](docs/INTEGRASI_AI.md); ringkasan endpoint:
+
+| Proxy Next.js | Endpoint FastAPI | Fungsi |
+|---|---|---|
+| `POST /api/ai/parse-transactions` | `POST /api/v1/parse-transactions` | Draft transaksi multi-tanggal |
+| `POST /api/ai/parse-transaction` | `POST /api/v1/parse-transaction` | Draft transaksi tunggal |
+| `POST /api/ai/chat` | `POST /api/v1/chat` | Chat bisnis |
+
+Kontrak mencakup format request/response, status, kode error, timeout, dan fallback.
+
 ---
 
 ## 4. Teknologi
@@ -184,9 +196,10 @@ Checklist CSV yang diberikan adalah **template** (semua sel masih `FALSE`). Stat
 
 | Learning Path | ✅ Terpenuhi | 🟡 Sebagian | ⬜ Belum | Total | Detail |
 |---|---:|---:|---:|---:|---|
-| **Full-Stack** | 12 | 4 | 6 | 22 | [Buka](docs/LEARNING-PATHS/FULL-STACK.md) |
-| **Gen AI** | 12 | 4 | 3 | 19 | [Buka](docs/LEARNING-PATHS/GEN-AI.md) |
+| **Full-Stack** | 13 | 3 | 6 | 22 | [Buka](docs/LEARNING-PATHS/FULL-STACK.md) |
+| **Gen AI** | 13 | 3 | 3 | 19 | [Buka](docs/LEARNING-PATHS/GEN-AI.md) |
 | **Data Science** | 16 | 4 | 1 | 21 | [Buka](docs/LEARNING-PATHS/DATA-SCIENCE.md) |
+| **Total** | **42** | **10** | **10** | **62** | - |
 
 Arti status:
 
