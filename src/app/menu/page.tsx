@@ -233,7 +233,7 @@ export default function MenuManagementPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-espresso-900">
             Manajemen Katalog Menu Warcoffe 13
           </h1>
@@ -242,22 +242,24 @@ export default function MenuManagementPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:shrink-0">
           <button
             type="button"
             onClick={() => setShowCategoryModal(true)}
-            className="px-3.5 py-2 rounded-xl border border-espresso-300 bg-white text-espresso-900 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-espresso-50"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-espresso-300 bg-white px-2.5 py-2 text-xs font-bold text-espresso-900 hover:bg-espresso-50 sm:px-3.5"
           >
-            <Tags className="w-4 h-4 text-caramel-600" />
-            Kelola Kategori ({categories.length})
+            <Tags className="w-3.5 h-3.5 shrink-0 text-caramel-600 sm:w-4 sm:h-4" />
+            Kelola Kategori
+            <span className="hidden sm:inline">({categories.length})</span>
           </button>
           <button
             type="button"
             onClick={openAddMenuModal}
-            className="px-4 py-2 rounded-xl bg-espresso-900 text-cream-50 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-espresso-800 shadow-sm"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-espresso-900 px-2.5 py-2 text-xs font-bold text-cream-50 shadow-sm hover:bg-espresso-800 sm:px-4"
           >
-            <Plus className="w-4 h-4" />
-            Tambah Menu Baru
+            <Plus className="w-3.5 h-3.5 shrink-0 sm:w-4 sm:h-4" />
+            <span className="sm:hidden">Tambah Menu</span>
+            <span className="hidden sm:inline">Tambah Menu Baru</span>
           </button>
         </div>
       </div>

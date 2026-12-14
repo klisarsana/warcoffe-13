@@ -11,9 +11,11 @@ import {
   AlertTriangle,
   PlusCircle,
   ArrowRight,
-  Calendar,
   Boxes,
   Info,
+  ShoppingCart,
+  Bot,
+  ChevronRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -31,23 +33,29 @@ import {
   getLowStockMenuItems,
 } from "@/lib/calculations";
 import {
+  createDefaultPeriod,
   formatIDR,
-  formatMonthKeyID,
-  getCurrentMonthKey,
+  formatPeriodID,
+  getPeriodNoun,
+  getPeriodRange,
+  PeriodFilterValue,
 } from "@/lib/format";
+import { PeriodFilter } from "@/components/ui/period-filter";
+import { TREND_COLORS } from "@/components/reports/report-trend-chart";
 
 export default function DashboardPage() {
   const { isLoading, transactions, expenses, menuItems } = useWarcoffe();
-  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey());
+  const [period, setPeriod] = useState<PeriodFilterValue>(() => createDefaultPeriod());
 
   const summary = useMemo(
     () =>
       calculateMonthlySummary({
         transactions,
         expenses,
-        monthKey: selectedMonth,
+        monthKey: period.monthKey,
+        dateRange: getPeriodRange(period),
       }),
-    [transactions, expenses, selectedMonth]
+    [transactions, expenses, period]
   );
 
   const lowStockItems = useMemo(
@@ -73,6 +81,33 @@ export default function DashboardPage() {
     );
   }
 
+  const quickAccessItems = [
+    {
+      href: "/pos",
+      icon: ShoppingCart,
+      title: "Kasir / POS",
+      description: "Catat pesanan pelanggan & cetak struk pembayaran",
+    },
+    {
+      href: "/expenses",
+      icon: Wallet,
+      title: "Catat Pengeluaran",
+      description: "Belanja bahan baku, gas, listrik, & operasional",
+    },
+    {
+      href: "/menu",
+      icon: Coffee,
+      title: `Katalog Menu (${menuItems.length})`,
+      description: "Ubah harga, variasi suhu Panas/Dingin, & ketersediaan",
+    },
+    {
+      href: "/ai-assistant",
+      icon: Bot,
+      title: "AI Business Assistant",
+      description: "Input draft transaksi via teks & tanya insight usaha",
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Top Header & Quick Actions */}
@@ -91,16 +126,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-white border border-espresso-200 rounded-xl px-3 py-2 shadow-sm">
-            <Calendar className="w-4 h-4 text-caramel-600" />
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              aria-label="Pilih Bulan Ringkasan"
-              className="text-sm font-medium text-espresso-900 bg-transparent focus:outline-none"
-            />
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} className="shadow-sm" />
           <Link
             href="/pos"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-espresso-900 text-cream-50 text-sm font-semibold hover:bg-espresso-800 transition shadow-sm"
@@ -115,7 +141,7 @@ export default function DashboardPage() {
         <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex items-center gap-3 text-xs text-amber-900">
           <Info className="w-4 h-4 text-amber-600 shrink-0" />
           <span>
-            <strong>Label Data Demo/Uji:</strong> Periode bulan ini mencakup transaksi yang ditandai sebagai data <strong>DEMO/UJI</strong>.
+            <strong>Label Data Demo/Uji:</strong> Periode ini mencakup transaksi yang ditandai sebagai data <strong>DEMO/UJI</strong>.
           </span>
         </div>
       )}
@@ -139,7 +165,7 @@ export default function DashboardPage() {
         {/* 2. Current Month Revenue */}
         <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-espresso-600">
-            <span>Pemasukan ({formatMonthKeyID(selectedMonth)})</span>
+            <span>Pemasukan ({formatPeriodID(period)})</span>
             <TrendingUp className="w-4 h-4 text-caramel-600" />
           </div>
           <p className="text-xl font-bold text-emerald-700 mt-2">
@@ -153,7 +179,7 @@ export default function DashboardPage() {
         {/* 3. Current Month Expenses */}
         <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-espresso-600">
-            <span>Pengeluaran ({formatMonthKeyID(selectedMonth)})</span>
+            <span>Pengeluaran ({formatPeriodID(period)})</span>
             <TrendingDown className="w-4 h-4 text-rose-600" />
           </div>
           <p className="text-xl font-bold text-rose-700 mt-2">
@@ -167,7 +193,7 @@ export default function DashboardPage() {
         {/* 4. Net Difference (Not formal accounting profit) */}
         <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm">
           <div className="flex items-center justify-between text-xs font-medium text-espresso-600">
-            <span>Selisih Bersih Bulanan</span>
+            <span>Selisih Bersih {getPeriodNoun(period)}</span>
             <Wallet className="w-4 h-4 text-espresso-700" />
           </div>
           <p
@@ -192,7 +218,7 @@ export default function DashboardPage() {
             {summary.monthly_transaction_count} Transaksi
           </p>
           <p className="text-xs text-espresso-500 mt-1">
-            Periode {formatMonthKeyID(selectedMonth)}
+            Periode {formatPeriodID(period)}
           </p>
         </div>
       </div>
@@ -200,11 +226,11 @@ export default function DashboardPage() {
       {/* Main Grid: Sales Trend Chart + Top Selling Menu */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Sales & Expense Trend Chart */}
-        <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-bold text-espresso-900">
-                Grafik Tren Penjualan & Pengeluaran ({formatMonthKeyID(selectedMonth)})
+                Grafik Tren Penjualan & Pengeluaran ({formatPeriodID(period)})
               </h2>
               <p className="text-xs text-espresso-500">
                 Perbandingan pemasukan penjualan dan pengeluaran harian yang tercatat
@@ -222,7 +248,7 @@ export default function DashboardPage() {
             <div className="my-auto py-12 px-4 text-center bg-cream-50 rounded-xl border border-dashed border-espresso-200">
               <ReceiptText className="w-8 h-8 text-espresso-400 mx-auto mb-2" />
               <p className="text-sm font-semibold text-espresso-800">
-                Belum Ada Data Transaksi pada {formatMonthKeyID(selectedMonth)}
+                Belum Ada Data Transaksi pada {formatPeriodID(period)}
               </p>
               <p className="text-xs text-espresso-600 max-w-md mx-auto mt-1">
                 Sistem tidak membuat angka penjualan palsu. Silakan catat penjualan melalui halaman Kasir (POS) atau pengeluaran operasional untuk melihat grafik tren.
@@ -243,7 +269,7 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="h-72 w-full">
+            <div className="flex-1 min-h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.daily_trends}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5d3c5" />
@@ -265,13 +291,13 @@ export default function DashboardPage() {
                   <Bar
                     dataKey="revenue"
                     name="Pemasukan Penjualan"
-                    fill="#c67d3b"
+                    fill={TREND_COLORS.revenue}
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="expenses"
                     name="Pengeluaran"
-                    fill="#7c4c3a"
+                    fill={TREND_COLORS.expenses}
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -284,7 +310,7 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col">
           <div className="mb-4">
             <h2 className="text-base font-bold text-espresso-900">
-              Menu Terlaris ({formatMonthKeyID(selectedMonth)})
+              Menu Terlaris ({formatPeriodID(period)})
             </h2>
             <p className="text-xs text-espresso-500">
               Berdasarkan transaksi penjualan yang benar-benar tercatat
@@ -410,68 +436,40 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Module Shortcut Cards */}
-        <div className="bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-5 border border-espresso-200/80 shadow-sm flex flex-col">
           <div>
             <h2 className="text-base font-bold text-espresso-900">
               Akses Cepat Operasional Warcoffe 13
             </h2>
             <p className="text-xs text-espresso-500 mt-0.5">
-              Katalog awal berisi {menuItems.length} item menu resmi Warcoffe 13 (Minuman Kemasan, Minuman Racikan/Sachet, dan Makanan).
+              Jalan pintas ke modul inti yang paling sering dipakai saat operasional harian.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-            <Link
-              href="/pos"
-              className="p-3.5 rounded-xl bg-cream-50 hover:bg-cream-100 border border-espresso-200 transition flex items-start justify-between"
-            >
-              <div>
-                <p className="text-sm font-bold text-espresso-900">Kasir / POS</p>
-                <p className="text-xs text-espresso-600 mt-0.5">
-                  Catat pesanan pelanggan & cetak struk pembayaran
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-caramel-600 shrink-0 mt-1" />
-            </Link>
-
-            <Link
-              href="/expenses"
-              className="p-3.5 rounded-xl bg-cream-50 hover:bg-cream-100 border border-espresso-200 transition flex items-start justify-between"
-            >
-              <div>
-                <p className="text-sm font-bold text-espresso-900">Catat Pengeluaran</p>
-                <p className="text-xs text-espresso-600 mt-0.5">
-                  Belanja bahan baku, gas, listrik, & operasional
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-caramel-600 shrink-0 mt-1" />
-            </Link>
-
-            <Link
-              href="/menu"
-              className="p-3.5 rounded-xl bg-cream-50 hover:bg-cream-100 border border-espresso-200 transition flex items-start justify-between"
-            >
-              <div>
-                <p className="text-sm font-bold text-espresso-900">Katalog Menu ({menuItems.length})</p>
-                <p className="text-xs text-espresso-600 mt-0.5">
-                  Ubah harga, variasi suhu Panas/Dingin, & ketersediaan
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-caramel-600 shrink-0 mt-1" />
-            </Link>
-
-            <Link
-              href="/ai-assistant"
-              className="p-3.5 rounded-xl bg-cream-50 hover:bg-cream-100 border border-espresso-200 transition flex items-start justify-between"
-            >
-              <div>
-                <p className="text-sm font-bold text-espresso-900">AI Business Assistant</p>
-                <p className="text-xs text-espresso-600 mt-0.5">
-                  Input draft transaksi via teks & tanya insight usaha
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-caramel-600 shrink-0 mt-1" />
-            </Link>
+          <div className="mt-4 flex flex-1 flex-col gap-2.5">
+            {quickAccessItems.map(({ href, icon: Icon, title, description }) => (
+              <Link
+                key={href}
+                href={href}
+                className="group flex min-h-[64px] flex-1 items-center gap-3 rounded-xl border border-espresso-200/80 bg-cream-50 px-3.5 py-3 transition-colors hover:border-caramel-300 hover:bg-cream-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-espresso-900 text-cream-50 shadow-sm transition-colors group-hover:bg-caramel-500">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold leading-tight text-espresso-900">
+                    {title}
+                  </span>
+                  <span className="mt-1 block text-xs leading-snug text-espresso-600">
+                    {description}
+                  </span>
+                </span>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-espresso-400 transition-transform group-hover:translate-x-0.5 group-hover:text-caramel-600"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
           </div>
         </div>
       </div>

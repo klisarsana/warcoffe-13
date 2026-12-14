@@ -6,7 +6,6 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Calendar,
   Search,
   CheckCircle2,
   AlertCircle,
@@ -16,12 +15,16 @@ import { useWarcoffe } from "@/context/warcoffe-context";
 import { ExpenseRecord } from "@/types/warcoffe";
 import { EXPENSE_CATEGORIES } from "@/lib/menu-seed-data";
 import {
+  createDefaultPeriod,
   formatDateID,
   formatIDR,
-  formatMonthKeyID,
-  getCurrentMonthKey,
+  formatPeriodID,
   getLocalDateKey,
+  isDateInPeriod,
+  PeriodFilterValue,
 } from "@/lib/format";
+import { PeriodFilter } from "@/components/ui/period-filter";
+import { ExpenseCategoryChart } from "@/components/expenses/expense-category-chart";
 
 export default function ExpensesPage() {
   const { expenses, createExpense, updateExpense, deleteExpense } = useWarcoffe();
@@ -35,7 +38,7 @@ export default function ExpensesPage() {
   const [markAsDemo, setMarkAsDemo] = useState<boolean>(false);
 
   // Filter state
-  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey());
+  const [period, setPeriod] = useState<PeriodFilterValue>(() => createDefaultPeriod());
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -57,7 +60,7 @@ export default function ExpensesPage() {
 
   const filteredExpenses = useMemo(() => {
     return expenses.filter((exp) => {
-      if (selectedMonth && exp.expense_date.slice(0, 7) !== selectedMonth) {
+      if (!isDateInPeriod(exp.expense_date.slice(0, 10), period)) {
         return false;
       }
       if (filterCategory !== "ALL" && exp.category !== filterCategory) {
@@ -71,7 +74,7 @@ export default function ExpensesPage() {
       }
       return true;
     });
-  }, [expenses, selectedMonth, filterCategory, searchQuery]);
+  }, [expenses, period, filterCategory, searchQuery]);
 
   const totalFilteredExpenses = useMemo(
     () => filteredExpenses.reduce((sum, e) => sum + e.amount, 0),
@@ -222,7 +225,38 @@ export default function ExpensesPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Filter periode, kategori & pencarian: berlaku untuk ringkasan, grafik, dan rincian */}
+      <div className="bg-white rounded-2xl p-3 border border-espresso-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <PeriodFilter value={period} onChange={setPeriod} className="self-start lg:self-auto" />
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+          <select
+            value={filterCategory}
+            onChange={(e) => setFilterCategory(e.target.value)}
+            className="border border-espresso-200 rounded-xl px-3 py-2 text-xs font-semibold text-espresso-900 bg-white"
+          >
+            <option value="ALL">Semua Kategori</option>
+            {EXPENSE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-espresso-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari deskripsi pengeluaran..."
+              className="w-full pl-8 pr-3 py-2 border border-espresso-200 rounded-xl text-xs focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT: Add Expense Form (4 cols) */}
         <form
           onSubmit={handleCreateExpense}
@@ -331,49 +365,11 @@ export default function ExpensesPage() {
         </form>
 
         {/* RIGHT: Expense History & Monthly Summary (8 cols) */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <div className="flex items-center gap-2 border border-espresso-200 rounded-xl px-3 py-2">
-                <Calendar className="w-4 h-4 text-caramel-600" />
-                <input
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="text-xs font-semibold text-espresso-900 bg-transparent focus:outline-none"
-                />
-              </div>
-
-              <select
-                value={filterCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-                className="border border-espresso-200 rounded-xl px-3 py-2 text-xs font-semibold text-espresso-900"
-              >
-                <option value="ALL">Semua Kategori</option>
-                {EXPENSE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-espresso-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari deskripsi pengeluaran..."
-                className="w-full pl-8 pr-3 py-2 border border-espresso-200 rounded-xl text-xs focus:outline-none"
-              />
-            </div>
-          </div>
-
+        <div className="lg:col-span-8 flex flex-col gap-4">
           <div className="bg-white rounded-xl p-4 border border-espresso-200 flex items-center justify-between">
             <div>
               <span className="text-xs text-espresso-600 font-medium">
-                Total Pengeluaran ({formatMonthKeyID(selectedMonth)})
+                Total Pengeluaran ({formatPeriodID(period)})
               </span>
               <p className="text-xs text-espresso-500">
                 {filteredExpenses.length} transaksi pengeluaran tercatat
@@ -384,14 +380,28 @@ export default function ExpensesPage() {
             </span>
           </div>
 
+          <ExpenseCategoryChart
+            expenses={filteredExpenses}
+            periodLabel={formatPeriodID(period)}
+            className="flex-1"
+          />
+        </div>
+      </div>
+
+      {/* Rincian pengeluaran: full width */}
+      <div className="space-y-3">
+          <h2 className="text-base font-bold text-espresso-900">
+            Rincian Pengeluaran ({formatPeriodID(period)})
+          </h2>
+
           {filteredExpenses.length === 0 ? (
             <div className="bg-white rounded-2xl p-12 text-center border border-espresso-200/80">
               <Wallet className="w-9 h-9 text-espresso-300 mx-auto mb-2" />
               <h3 className="text-sm font-bold text-espresso-900">
-                Belum Ada Catatan Pengeluaran pada {formatMonthKeyID(selectedMonth)}
+                Belum Ada Catatan Pengeluaran pada {formatPeriodID(period)}
               </h3>
               <p className="text-xs text-espresso-600 mt-1 max-w-md mx-auto">
-                Gunakan formulir di sebelah kiri untuk mencatat pengeluaran operasional warung.
+                Gunakan formulir "Tambah Pengeluaran Baru" di atas untuk mencatat pengeluaran operasional warung.
               </p>
             </div>
           ) : (
@@ -465,7 +475,6 @@ export default function ExpensesPage() {
               </div>
             </div>
           )}
-        </div>
       </div>
 
       {/* Edit Modal */}

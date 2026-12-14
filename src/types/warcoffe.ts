@@ -10,6 +10,11 @@
  * - HOT_COLD: Memiliki harga Panas dan Dingin terpisah pada foto menu
  * - UNSPECIFIED: Harga tercatat di foto menu tetapi variasi suhu tidak disebutkan
  */
+import type {
+  AIPeriodMode,
+  AIPeriodSource,
+} from "@/lib/ai-period-resolver";
+
 export type TemperatureMode = "NONE" | "HOT_ONLY" | "HOT_COLD" | "UNSPECIFIED";
 
 export type PaymentMethod = "TUNAI" | "QRIS" | "TRANSFER";
@@ -217,10 +222,28 @@ export interface AITransactionDraftResponse {
   classifier_model_used?: string;
   confidence_score?: number;
   transaction_date: string;
+  /** Metode pembayaran yang terdeteksi; default TUNAI untuk draft penjualan. */
+  payment_method?: PaymentMethod;
+  /** Potongan teks asli yang menjadi sumber draft ini. */
+  source_text?: string;
   items: AITransactionDraftItem[];
   total_amount: number | null;
   expense_description?: string;
   missing_fields: string[];
+  assistant_message: string;
+  requires_owner_confirmation: true;
+}
+
+export type AIMultiTransactionDraftStatus =
+  | "SUCCESS"
+  | "PARTIAL"
+  | "INCOMPLETE"
+  | "OUT_OF_CONTEXT"
+  | "SERVICE_UNAVAILABLE";
+
+export interface AIMultiTransactionDraftResponse {
+  status: AIMultiTransactionDraftStatus;
+  drafts: AITransactionDraftResponse[];
   assistant_message: string;
   requires_owner_confirmation: true;
 }
@@ -234,6 +257,12 @@ export interface AIChatMessage {
   metadata?: {
     endpoint?: string;
     service_status?: string;
+    period_month?: string;
+    period_months?: string[];
+    period_mode?: AIPeriodMode;
+    period_source?: AIPeriodSource;
+    period_assumed?: boolean;
+    period_label?: string;
   };
 }
 
@@ -247,6 +276,20 @@ export interface AIChatRequestPayload {
     transaction_count: number;
     top_selling_items: Array<{ name: string; qty: number; revenue: number }>;
     low_stock_items: Array<{ name: string; current_stock: number; min_threshold: number }>;
+    period_status?: "IN_PROGRESS" | "COMPLETED";
+    history_in_progress_month?: string;
+    period_source?: AIPeriodSource;
+    period_assumed?: boolean;
+    period_months?: string[];
+    period_mode?: AIPeriodMode;
+    monthly_history?: Array<{
+      month: string;
+      monthly_revenue: number;
+      monthly_expenses: number;
+      net_difference: number;
+      transaction_count: number;
+      top_selling_items: Array<{ name: string; qty: number; revenue: number }>;
+    }>;
   };
 }
 

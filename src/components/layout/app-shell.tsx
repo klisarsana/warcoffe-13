@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useWarcoffe } from "@/context/warcoffe-context";
 import { useAuth } from "@/context/auth-context";
+import { clearAiChatSessionStorage } from "@/hooks/use-persistent-chat-history";
 import { getLowStockMenuItems } from "@/lib/calculations";
 import { isProtectedRoute } from "@/lib/auth";
 
@@ -92,6 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const handleLogout = async () => {
     setMobileOpen(false);
+    clearAiChatSessionStorage();
     await logout();
     router.replace("/");
   };
