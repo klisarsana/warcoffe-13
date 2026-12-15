@@ -10,7 +10,7 @@ Seluruh dokumentasi project **Warcoffe 13 Management System** (Capstone Asah 202
 
 | Saya adalah... | Baca berurutan |
 |---|---|
-| **Pemilik warung** | [Panduan Pengguna](PANDUAN_PENGGUNA.md) → [FAQ](PANDUAN_PENGGUNA.md#16-faq-troubleshooting) |
+| **Pemilik warung** | [Panduan Pengguna](PANDUAN_PENGGUNA.md) → [FAQ](PANDUAN_PENGGUNA.md#16-faq--troubleshooting) |
 | **Developer baru** | [Gambaran Proyek](GAMBARAN_PROYEK.md) → [Menjalankan Proyek](MENJALANKAN_PROYEK.md) → [Kamus Data](KAMUS_DATA.md) → [Integrasi AI](INTEGRASI_AI.md) |
 | **Reviewer / dosen capstone** | [Gambaran Proyek](GAMBARAN_PROYEK.md) → [Learning Paths](LEARNING-PATHS/README.md) → [Data & Pengujian](../README.md#8-data-dan-pengujian) |
 | **Operator / DevOps** | [Menjalankan Proyek](MENJALANKAN_PROYEK.md) → [Panduan Deployment](DEPLOYMENT.md) |
@@ -59,6 +59,7 @@ Seluruh dokumentasi project **Warcoffe 13 Management System** (Capstone Asah 202
 - **Stack:** Next.js 15, React 19, TypeScript, Tailwind CSS, Supabase, FastAPI, scikit-learn, Gemini (opsional)
 - **Modul:** Login, Dashboard, POS, Riwayat Transaksi, Menu, Stok, Pengeluaran, Laporan Bulanan, AI Assistant, Audit Log
 - **Data uji:** 3.133 transaksi penjualan dummy (1 Sep – 10 Des 2026), berlabel `is_demo`
+- **Deployment live:** web `https://warcoffe-13.vercel.app/` (Vercel), AI service `https://warcoffe-13.onrender.com/` (Render), keep-alive `UptimeRobot` ke `/api/v1/health`
 - **Pengujian:** 7/7 rangkaian `npm test`, 193 test Python, typecheck lulus
 
 ---
@@ -84,8 +85,8 @@ npm run typecheck        # TypeScript strict
 cd ai-service && pytest -q   # 193 test layanan AI
 ```
 
-Hasil terakhir: **14 Desember 2026** - semua lulus.
+Hasil terakhir: **15 Desember 2026** - semua lulus.
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

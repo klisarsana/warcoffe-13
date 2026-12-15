@@ -13,9 +13,9 @@ Dokumen ini memetakan checklist **Gen AI** dari CSV capstone ke implementasi lay
 1. [Peran dan Ruang Lingkup](#1-peran-dan-ruang-lingkup)
 2. [Arsitektur AI](#2-arsitektur-ai)
 3. [Main Quest](#3-main-quest)
-4. [Side Quest - Pengembangan Model AI](#4-side-quest-pengembangan-model-ai)
-5. [Side Quest - Fitur AI Generatif dan Model Pendukung](#5-side-quest-fitur-ai-generatif-dan-model-pendukung)
-6. [Side Quest - Penyajian dan Integrasi Model](#6-side-quest-penyajian-dan-integrasi-model)
+4. [Side Quest - Pengembangan Model AI](#4-side-quest---pengembangan-model-ai)
+5. [Side Quest - Fitur AI Generatif dan Model Pendukung](#5-side-quest---fitur-ai-generatif-dan-model-pendukung)
+6. [Side Quest - Penyajian dan Integrasi Model](#6-side-quest---penyajian-dan-integrasi-model)
 7. [Bukti Model dan Evaluasi](#7-bukti-model-dan-evaluasi)
 8. [Sumber Data dan Library](#8-sumber-data-dan-library)
 9. [Cara Verifikasi](#9-cara-verifikasi)
@@ -88,9 +88,9 @@ Model scikit-learn **bukan** model chat dan **bukan** model intent 4 kelas. Labe
 | 4 | Menggunakan API data publik/sumber data/dataset/library dengan mencantumkan sumber setiap item di README | ✅ | [README §4](../../README.md#4-teknologi) & [§10](../../README.md#10-sumber-data), [§8](#8-sumber-data-dan-library) | Tidak memakai API data publik; sumber menu, dataset sintetis, library, dan Gemini dicatat |
 | 5 | Membangun fitur generatif memakai API proprietary (Gemini, dll.) | ✅ | `ai-service/app/services/chat_service.py` | Chat Gemini opsional; fallback aturan jika key kosong/gagal |
 | 6 | Membandingkan minimal 2 model/konfigurasi dengan metrik sama + alasan | ✅ | `ai-service/models/model_metadata.json`, [§7](#7-bukti-model-dan-evaluasi), `ai-service/README.md` | Logistic Regression vs Linear SVC; tabel + alasan |
-| 7 | Bekerja sama dengan Full-Stack membuat REST API FastAPI untuk serving model yang dapat diakses backend | ✅ | `ai-service/app/api/v1/`, `src/app/api/ai/`, [Integrasi AI](../INTEGRASI_AI.md) | **URL publik:** `https://warcoffe-13.onrender.com/`; health check + endpoint parse/chat terverifikasi online |
+| 7 | Bekerja sama dengan Full-Stack membuat REST API FastAPI untuk serving model yang dapat diakses backend | ✅ | `ai-service/app/api/v1/`, `src/app/api/ai/`, [Integrasi AI](../INTEGRASI_AI.md) | **URL publik:** `https://warcoffe-13.onrender.com/`; health check + endpoint parse/chat terverifikasi online (Render Free, dijaga UptimeRobot) |
 
-**Skor Main Quest:** ✅ 6 · 🟡 1 · ⬜ 0 (dari 7)
+**Skor Main Quest:** ✅ 7 · 🟡 0 · ⬜ 0 (dari 7)
 
 ---
 
@@ -280,9 +280,10 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 
 ## 10. Gap dan Rencana Tindak Lanjut
 
+> **Sudah selesai:** serving model online sudah ✅ — FastAPI live di `https://warcoffe-13.onrender.com/` (Render Free); `GET /api/v1/health` mengembalikan `status: "ok"` dan `model_loaded: true`; endpoint parse/chat dapat diakses backend; service dijaga tetap hangat oleh UptimeRobot ke `/api/v1/health` setiap 5 menit; `AI_SERVICE_URL` di Vercel mengarah ke URL tersebut.
+
 | Gap | Dampak | Rencana |
 |---|---|---|
-| URL deployment service AI sudah terverifikasi | Item serving online ✅ | `https://warcoffe-13.onrender.com/` sudah online; `AI_SERVICE_URL` terisi di Vercel |
 | RAG belum ada | Item RAG ⬜ | Tambah embedding + vector DB (FAISS/Chroma) + dokumen produk/FAQ |
 | Intent 4 kelas belum ada | Item intent 🟡 | Buat dataset intent (tanya produk, pemesanan, keluhan, lain-lain) + model klasifikasi; arahkan ke RAG/owner |
 | Model sentimen belum ada | Item sentimen ⬜ | Kumpulkan ulasan pelanggan; latih 2 kelas (positif/negatif); tampilkan di dashboard |
@@ -297,15 +298,15 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 
 | Bagian | ✅ | 🟡 | ⬜ | Total |
 |---|---:|---:|---:|---:|
-| Main Quest | 6 | 1 | 0 | 7 |
+| Main Quest | 7 | 0 | 0 | 7 |
 | Pengembangan Model AI | 2 | 1 | 1 | 4 |
 | Fitur AI Generatif & Model Pendukung | 2 | 1 | 1 | 4 |
-| Penyajian & Integrasi Model | 4 | 0 | 0 | 4 |
+| Penyajian & Integrasi Model | 3 | 0 | 1 | 4 |
 | **Total** | **14** | **2** | **3** | **19** |
 
 **Persentase terpenuhi:** 14/19 = **74%**.
 
-**Kesimpulan:** fondasi model, evaluasi, serving, prompt, dan penanganan kegagalan sudah kuat. **Deployment AI service sudah live di Render.** Gap utama tersisa pada fitur AI lanjutan (RAG, intent 4 kelas, sentimen), dan kanal eksternal.
+**Kesimpulan:** fondasi model, evaluasi, serving, prompt, dan penanganan kegagalan sudah kuat. **Deployment AI service sudah live di Render** (`https://warcoffe-13.onrender.com/`) dan dijaga UptimeRobot. Gap utama tersisa pada fitur AI lanjutan (RAG, intent 4 kelas, sentimen), dan kanal eksternal.
 
 ---
 
@@ -320,4 +321,4 @@ Verifikasi model: buka `ai-service/models/model_metadata.json`, cocokkan angka d
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

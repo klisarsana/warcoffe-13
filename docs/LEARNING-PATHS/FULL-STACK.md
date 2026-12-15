@@ -13,11 +13,11 @@ Dokumen ini memetakan checklist **Full-Stack (Front End and Back End)** dari CSV
 1. [Peran dan Ruang Lingkup](#1-peran-dan-ruang-lingkup)
 2. [Arsitektur yang Relevan](#2-arsitektur-yang-relevan)
 3. [Main Quest](#3-main-quest)
-4. [Side Quest - Arsitektur & Teknologi](#4-side-quest-arsitektur-teknologi)
-5. [Side Quest - Integrasi & Data](#5-side-quest-integrasi-data)
-6. [Side Quest - Keandalan](#6-side-quest-keandalan)
-7. [Side Quest - Pengalaman Pengguna](#7-side-quest-pengalaman-pengguna)
-8. [Side Quest - Kolaborasi & Distribusi](#8-side-quest-kolaborasi-distribusi)
+4. [Side Quest - Arsitektur & Teknologi](#4-side-quest---arsitektur--teknologi)
+5. [Side Quest - Integrasi & Data](#5-side-quest---integrasi--data)
+6. [Side Quest - Keandalan](#6-side-quest---keandalan)
+7. [Side Quest - Pengalaman Pengguna](#7-side-quest---pengalaman-pengguna)
+8. [Side Quest - Kolaborasi & Distribusi](#8-side-quest---kolaborasi--distribusi)
 9. [Bukti Implementasi](#9-bukti-implementasi)
 10. [Cara Verifikasi](#10-cara-verifikasi)
 11. [Gap dan Rencana Tindak Lanjut](#11-gap-dan-rencana-tindak-lanjut)
@@ -86,7 +86,7 @@ flowchart LR
 | 5 | Mudah digunakan pelaku UMKM dengan panduan yang jelas | ✅ | [Panduan Pengguna](../PANDUAN_PENGGUNA.md), teks bantuan di `src/app/stock/page.tsx` | Bahasa Indonesia, alur bertahap, FAQ |
 | 6 | Dapat diakses publik secara online melalui browser, termasuk ponsel | ✅ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | **URL publik:** `https://warcoffe-13.vercel.app/`; aplikasi online dan terverifikasi |
 
-**Skor Main Quest:** ✅ 5 · 🟡 0 · ⬜ 1 (dari 6)
+**Skor Main Quest:** ✅ 6 · 🟡 0 · ⬜ 0 (dari 6)
 
 ---
 
@@ -145,9 +145,9 @@ flowchart LR
 |---:|---|---|---|---|
 | 1 | Riwayat kode dikelola dengan Git dan GitHub | ✅ | `.git/`, remote `github.com:klisarsana/warcoffe-13.git`, riwayat commit | Branch `main`, commit aktif |
 | 2 | Kontrak API/format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan | ✅ | [Integrasi AI](../INTEGRASI_AI.md), [Kontrak API](../../README.md#kontrak-integrasi-api), `src/lib/ai-adapter.ts`, `ai-service/app/schemas/` | Kontrak endpoint, request/response, status/error, dan timeout terdokumentasi; dipakai dua sisi; sudah ada sejak commit awal sebelum kode AI service |
-| 3 | Aplikasi di-deploy ke layanan gratis/free tier | ✅ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | **URL publik:** `https://warcoffe-13.vercel.app/` (Vercel Hobby), `https://warcoffe-13.onrender.com/` (Render Free); aplikasi online |
+| 3 | Aplikasi di-deploy ke layanan gratis/free tier | ✅ | `vercel.json`, [Panduan Deployment](../DEPLOYMENT.md) | **URL publik:** `https://warcoffe-13.vercel.app/` (Vercel Hobby), `https://warcoffe-13.onrender.com/` (Render Free); aplikasi online; service AI dijaga tetap hangat oleh UptimeRobot ke `/api/v1/health` setiap 5 menit |
 
-**Skor bagian:** ✅ 2 · 🟡 0 · ⬜ 1 (dari 3)
+**Skor bagian:** ✅ 3 · 🟡 0 · ⬜ 0 (dari 3)
 
 ---
 
@@ -232,9 +232,10 @@ Verifikasi manual:
 
 ## 11. Gap dan Rencana Tindak Lanjut
 
+> **Sudah selesai:** akses publik dan deployment sudah ✅ — website `https://warcoffe-13.vercel.app/` (Vercel), layanan AI `https://warcoffe-13.onrender.com/` (Render), dan keep-alive UptimeRobot ke `/api/v1/health` setiap 5 menit.
+
 | Gap | Dampak | Rencana |
 |---|---|---|
-| URL deployment publik sudah tersedia | Item akses publik & deploy sekarang ✅ | URL: `https://warcoffe-13.vercel.app/` dan `https://warcoffe-13.onrender.com/` sudah dicatat |
 | Tidak memakai Express | Item Express ⬜ | Tidak perlu dipaksakan; dokumentasikan Next.js Route Handlers sebagai alternatif. Jika dosen mewajibkan Express, buat service terpisah |
 | Tidak memakai Axios | Item Axios ⬜ | Bisa diganti Axios, atau dokumentasikan `fetch` sebagai alternatif modern |
 | FE/BE utama belum decoupled | Item decoupled 🟡 | Pisahkan API layer jika dibutuhkan; saat ini Supabase + FastAPI sudah memberi pemisahan sebagian |
@@ -248,7 +249,7 @@ Verifikasi manual:
 
 | Bagian | ✅ | 🟡 | ⬜ | Total |
 |---|---:|---:|---:|---:|
-| Main Quest | 5 | 0 | 1 | 6 |
+| Main Quest | 6 | 0 | 0 | 6 |
 | Arsitektur & Teknologi | 2 | 1 | 2 | 5 |
 | Integrasi & Data | 2 | 1 | 1 | 4 |
 | Keandalan | 1 | 1 | 0 | 2 |
@@ -258,7 +259,7 @@ Verifikasi manual:
 
 **Persentase terpenuhi:** 15/22 = **68%**.
 
-**Kesimpulan:** MVP Full-Stack berjalan dan teruji. **Deployment publik sudah live** (Vercel + Render). Gap utama tersisa pada pilihan teknologi (Express/Axios), dan persistensi riwayat chat AI.
+**Kesimpulan:** MVP Full-Stack berjalan dan teruji. **Deployment publik sudah live** (Vercel + Render + UptimeRobot). Gap utama tersisa pada pilihan teknologi (Express/Axios), dan persistensi riwayat chat AI.
 
 ---
 
@@ -273,4 +274,4 @@ Verifikasi manual:
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

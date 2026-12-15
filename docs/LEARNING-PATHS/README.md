@@ -41,8 +41,8 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 
 | Path | Bagian | ✅ | 🟡 | ⬜ | Total |
 |---|---|---:|---:|---:|---:|
-| Full-Stack | Main Quest | 5 | 0 | 1 | 6 |
-| Full-Stack | Side Quest | 10 | 3 | 3 | 16 |
+| Full-Stack | Main Quest | 6 | 0 | 0 | 6 |
+| Full-Stack | Side Quest | 9 | 3 | 4 | 16 |
 | Gen AI | Main Quest | 7 | 0 | 0 | 7 |
 | Gen AI | Side Quest | 7 | 2 | 3 | 12 |
 | Data Science | Main Quest | 4 | 3 | 0 | 7 |
@@ -61,10 +61,10 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 - UI responsif dengan Tailwind + komponen modern.
 - Data persisten di Supabase + local fallback.
 - AI diakses lewat backend (route handler), bukan langsung dari browser.
+- Deployment publik live: `https://warcoffe-13.vercel.app/` (web, Vercel) dan `https://warcoffe-13.onrender.com/` (AI, Render), dengan keep-alive UptimeRobot ke `/api/v1/health` setiap 5 menit.
 
 **Gap utama:**
 
-- URL deployment publik sudah tersedia: `https://warcoffe-13.vercel.app/` (web) dan `https://warcoffe-13.onrender.com/` (AI).
 - Tidak memakai Express/Axios (memakai Next.js Route Handlers + `fetch`).
 - Frontend/backend utama belum sepenuhnya decoupled.
 - Riwayat chat AI belum disimpan ke database.
@@ -76,7 +76,7 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 
 - Perbandingan 2 model dengan metrik sama + alasan pemilihan.
 - Preprocessing TF-IDF, class balancing, group split, manual test, cross-validation.
-- FastAPI serving + Swagger + kontrak API.
+- FastAPI serving + Swagger + kontrak API; live di `https://warcoffe-13.onrender.com/` dan dijaga UptimeRobot ke `/api/v1/health`.
 - Prompt terstruktur, penolakan out-of-context (10/10), fallback Gemini.
 - Penanganan input invalid, timeout, dan kuota.
 
@@ -86,7 +86,6 @@ Status ini **self-assessment** yang transparan. Gap dicatat, bukan disembunyikan
 - Klasifikasi intent 4 kelas belum ada (baru rule-based 3 intent).
 - Model sentimen belum ada.
 - Integrasi Telegram/WhatsApp belum ada.
-- Serving sudah ada dan URL publik terverifikasi: `https://warcoffe-13.onrender.com/`.
 
 ### Data Science
 
@@ -121,7 +120,7 @@ cd ai-service
 .venv/bin/python -m pytest -q
 ```
 
-Hasil terakhir (14 Desember 2026):
+Hasil terakhir (15 Desember 2026):
 
 - `npm test` → **7/7 rangkaian lulus**
 - `npm run typecheck` → **lulus**
@@ -146,10 +145,10 @@ Bukti file yang paling sering dipakai:
 ## Catatan Penting
 
 - Status dapat berubah jika ada perbaikan kode. Perbarui dokumen ini setelah perubahan besar.
-- URL deployment publik sudah tersedia dan dicatat: `https://warcoffe-13.vercel.app/` (web) dan `https://warcoffe-13.onrender.com/` (AI).
+- URL deployment publik sudah tersedia dan dicatat: `https://warcoffe-13.vercel.app/` (web, Vercel) dan `https://warcoffe-13.onrender.com/` (AI, Render). Service AI dijaga tetap hangat dengan monitor UptimeRobot ke `/api/v1/health` setiap 5 menit.
 - Jika RAG/intent/sentimen/WhatsApp ditambahkan, ubah status 🟡/⬜ menjadi ✅ disertai bukti baru.
 - Jangan mengubah checklist CSV asli tanpa koordinasi tim; dokumen ini adalah lapisan penjelasan, bukan pengganti file CSV.
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

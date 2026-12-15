@@ -13,9 +13,9 @@ Dokumen ini memetakan checklist **Data Science** dari CSV capstone ke data, anal
 1. [Peran dan Ruang Lingkup](#1-peran-dan-ruang-lingkup)
 2. [Alur Data](#2-alur-data)
 3. [Main Quest](#3-main-quest)
-4. [Side Quest - Dasbor untuk Memantau Bisnis](#4-side-quest-dasbor-untuk-memantau-bisnis)
-5. [Side Quest - Penyediaan Data untuk Model AI](#5-side-quest-penyediaan-data-untuk-model-ai)
-6. [Side Quest - Model Prediksi untuk Fitur Aplikasi](#6-side-quest-model-prediksi-untuk-fitur-aplikasi)
+4. [Side Quest - Dasbor untuk Memantau Bisnis](#4-side-quest---dasbor-untuk-memantau-bisnis)
+5. [Side Quest - Penyediaan Data untuk Model AI](#5-side-quest---penyediaan-data-untuk-model-ai)
+6. [Side Quest - Model Prediksi untuk Fitur Aplikasi](#6-side-quest---model-prediksi-untuk-fitur-aplikasi)
 7. [Pertanyaan Bisnis dan Temuan](#7-pertanyaan-bisnis-dan-temuan)
 8. [Bukti Implementasi](#8-bukti-implementasi)
 9. [Cara Verifikasi](#9-cara-verifikasi)
@@ -86,7 +86,7 @@ flowchart LR
 | 2 | Merumuskan pertanyaan bisnis yang dapat dijawab melalui analisis data | ✅ | [§7](#7-pertanyaan-bisnis-dan-temuan), Dashboard, Laporan, contoh pertanyaan AI | Omzet, pengeluaran, menu terlaris, stok menipis, perbandingan bulan |
 | 3 | Melakukan seluruh tahapan pengolahan data (data wrangling) | 🟡 | `scripts/generate-dummy-data.ts`, `supabase/dummy/`, `ai-service/scripts/build_dataset.py` | Ada pembuatan, validasi, normalisasi, dan agregasi data; belum ada notebook DS formal yang mendokumentasikan seluruh tahap |
 | 4 | Mengolah & menganalisis data untuk menjawab pertanyaan bisnis, disertai penjelasan proses dan hasil | 🟡 | `RINGKASAN-DATA-DUMMY.md`, `src/app/dashboard/page.tsx`, `src/app/reports/page.tsx` | Hasil analisis tersedia (rekap bulanan, menu terlaris, pengeluaran); narasi proses belum formal |
-| 5 | Menyajikan temuan & rekomendasi yang mudah dipahami dan relevan | 🟡 | `RINGKASAN-DATA-DUMMY.md`, laporan bulanan, chat AI | Temuan tersaji; rekomendasi bisnis eksplisit masih terbatas pada jawaban AI/insight |
+| 5 | Menyajikan temuan & rekomendasi yang mudah dipahami dan relevan | 🟡 | `RINGKASAN-DATA-DUMMY.md`, laporan bulanan, chat AI, [§7.3](#73-interpretasi-dan-rekomendasi) | Temuan & interpretasi tersaji di dokumen/dashboard/laporan/chat; rekomendasi belum berupa panel khusus di aplikasi |
 | 6 | Menyediakan data/hasil analisis yang dapat dipakai anggota tim lain + cara penggunaannya | ✅ | `ai-service/data/menu_catalog.json`, `training_samples.csv`, [Kamus Data](../KAMUS_DATA.md), seed SQL | Format jelas; cara pakai terdokumentasi |
 | 7 | Memeriksa ketepatan data & hasil analisis sebelum dipakai | ✅ | `scripts/test-calculations.ts` (uji 1, 4, 7), `RINGKASAN-DATA-DUMMY.md`, CHECK constraint | Validasi kalkulasi, integritas seed, dan angka pembanding dummy |
 
@@ -292,4 +292,4 @@ Verifikasi manual:
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

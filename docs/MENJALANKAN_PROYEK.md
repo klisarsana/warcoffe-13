@@ -3,6 +3,7 @@
 Panduan lengkap untuk **menyiapkan, menjalankan, dan memverifikasi** Warcoffe 13 Management System di komputer lokal.
 
 > **Untuk production:** lihat [Panduan Deployment](DEPLOYMENT.md).
+> **Deployment live saat ini:** web `https://warcoffe-13.vercel.app/` (Vercel), AI service `https://warcoffe-13.onrender.com/` (Render, keep-alive UptimeRobot ke `/api/v1/health`).
 > **Untuk pemakaian sehari-hari:** lihat [Panduan Pengguna](PANDUAN_PENGGUNA.md).
 
 ---
@@ -540,4 +541,4 @@ Jika masih bermasalah, buka [Panduan Deployment](DEPLOYMENT.md) untuk panduan pr
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

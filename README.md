@@ -103,7 +103,7 @@ Kontrak mencakup format request/response, status, kode error, timeout, dan fallb
 | **Layanan AI** | Python 3.12+, FastAPI, scikit-learn 1.9.1, joblib, Gemini API (opsional) |
 | **Ekspor laporan** | ExcelJS, jsPDF + jspdf-autotable |
 | **Pengujian** | `tsx` (7 rangkaian uji kalkulasi), pytest (193 test) |
-| **Deployment** | Vercel (web), Supabase Cloud, host Python terpisah untuk AI |
+| **Deployment** | Vercel (web), Supabase Cloud, Render (AI service), UptimeRobot (keep-alive AI) |
 
 ---
 
@@ -192,7 +192,7 @@ Panduan lengkap - termasuk setup Supabase, akun owner, data dummy, dan troublesh
 
 ## 7. Status Learning Path
 
-Checklist CSV yang diberikan adalah **template** (semua sel masih `FALSE`). Status di bawah diisi berdasarkan **bukti nyata di repository** per **14 Desember 2026**, bukan klaim sepihak.
+Checklist CSV yang diberikan adalah **template** (semua sel masih `FALSE`). Status di bawah diisi berdasarkan **bukti nyata di repository** per **15 Desember 2026**, bukan klaim sepihak.
 
 | Learning Path | ✅ Terpenuhi | 🟡 Sebagian | ⬜ Belum | Total | Detail |
 |---|---:|---:|---:|---:|---|
@@ -207,7 +207,7 @@ Arti status:
 - 🟡 **Sebagian** - ada implementasi/alternatif, tetapi belum sepenuhnya sesuai checklist.
 - ⬜ **Belum** - belum ada bukti di repo atau memang di luar cakupan.
 
-Gap yang paling menonjol: **RAG dan klasifikasi 4 intent belum dibangun**, **integrasi Telegram/WhatsApp belum ada**, **model sentimen belum ada**, dan **riwayat chat AI belum disimpan ke database**. **URL deployment publik sudah tersedia:** Website `https://warcoffe-13.vercel.app/`, AI Service `https://warcoffe-13.onrender.com/`. Semua gap dan rencana tindak lanjut dicatat di masing-masing dokumen learning path.
+Gap yang paling menonjol: **RAG dan klasifikasi 4 intent belum dibangun**, **integrasi Telegram/WhatsApp belum ada**, **model sentimen belum ada**, dan **riwayat chat AI belum disimpan ke database**. **Deployment publik sudah live:** Website `https://warcoffe-13.vercel.app/` (Vercel), AI Service `https://warcoffe-13.onrender.com/` (Render), dengan keep-alive UptimeRobot ke `/api/v1/health` setiap 5 menit. Semua gap dan rencana tindak lanjut dicatat di masing-masing dokumen learning path.
 
 ---
 
@@ -222,7 +222,7 @@ Gap yang paling menonjol: **RAG dan klasifikasi 4 intent belum dibangun**, **int
 
 ### Pengujian
 
-| Perintah | Hasil terakhir (14 Des 2026) |
+| Perintah | Hasil terakhir (15 Des 2026) |
 |---|---|
 | `npm test` | **7/7 rangkaian lulus** |
 | `npm run typecheck` | **Lulus** |
@@ -260,7 +260,7 @@ Tabel lengkap dan alasan pemilihan model ada di [Learning Path Gen AI](docs/LEAR
 - **Local fallback** hanya menyimpan data di browser dan tidak cocok untuk multi-perangkat.
 - **Riwayat chat AI** disimpan di `sessionStorage` (hilang saat tab ditutup), bukan di database.
 - **Belum ada rate limit/autentikasi khusus** di service AI; untuk production perlu ditambahkan di lapisan proxy/hosting.
-- **URL deployment publik:** Website `https://warcoffe-13.vercel.app/`, AI Service `https://warcoffe-13.onrender.com/`. Aplikasi sudah online dan dapat diakses.
+- **URL deployment publik:** Website `https://warcoffe-13.vercel.app/` (Vercel), AI Service `https://warcoffe-13.onrender.com/` (Render). Aplikasi sudah online dan dapat diakses; service AI dijaga tetap hangat dengan monitor UptimeRobot ke `/api/v1/health` setiap 5 menit.
 
 ---
 
@@ -280,4 +280,4 @@ Tidak ada data pribadi pelanggan yang digunakan. Data dummy diberi label jelas d
 
 **Warcoffe 13 Management System** - Capstone Project Asah 2026, Team ID **A26-CS187**.
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

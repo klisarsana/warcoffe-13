@@ -25,8 +25,8 @@ Ekstraksi nama item, kuantitas, harga, tanggal, nominal pengeluaran, dan kategor
 - [6. Endpoint Chat](#6-endpoint-post-apiv1chat)
 - [7. Notebook](#7-notebook)
 - [8. Tests](#8-tests)
-- [9. Catatan & Batasan](#9-catatan-batasan)
-- [10. Deployment & Hosting](#10-deployment-hosting)
+- [9. Catatan & Batasan](#9-catatan--batasan)
+- [10. Deployment & Hosting](#10-deployment--hosting)
 - [11. Troubleshooting](#11-troubleshooting)
 - [12. Keamanan](#12-keamanan)
 - [13. Dokumentasi Terkait](#13-dokumentasi-terkait)
@@ -561,6 +561,8 @@ Saat ini service AI memiliki **193 test**. Cakupan tes:
 
 Service AI adalah aplikasi Python/FastAPI yang berjalan sebagai proses server. Service ini **tidak ikut di-deploy ke project Next.js di Vercel**. Deploy ke host Python terpisah, lalu hubungkan lewat `AI_SERVICE_URL` di Vercel.
 
+> **Deployment produksi saat ini:** AI service live di Render Free pada `https://warcoffe-13.onrender.com/`, website live di Vercel pada `https://warcoffe-13.vercel.app/`, dan service AI dijaga tetap hangat oleh monitor UptimeRobot ke `https://warcoffe-13.onrender.com/api/v1/health` setiap 5 menit.
+
 ### 10.1 Pilihan hosting
 
 | Host | Gratis permanen? | RAM | Tidur / cold start | Catatan |
@@ -629,19 +631,23 @@ Catatan:
 
 ### 10.3 Render Free Web Service
 
+**URL production saat ini:** `https://warcoffe-13.onrender.com/`
+
 1. Buat **New Web Service** dari repository GitHub.
 2. **Root Directory:** `ai-service`.
 3. **Build Command:** `pip install -r requirements.txt`.
 4. **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 5. **Health Check Path:** `/api/v1/health`.
-6. Tambahkan environment variables seperti bagian 10.2.
-7. Deploy dan tes health check.
+6. Instance Type: **Free** (0.1 CPU, 512 MB RAM).
+7. Tambahkan environment variables seperti bagian 10.2 (termasuk `ALLOWED_ORIGINS=https://warcoffe-13.vercel.app`).
+8. Deploy dan tes health check.
 
 Catatan:
 
-- RAM 512 MB bisa ketat saat model dan dependency dimuat. Pantau log OOM.
+- RAM 512 MB cukup untuk service ini, tetapi tetap pantau log OOM.
 - Service tidur setelah ±15 menit tidak aktif; request pertama bisa 30–60 detik.
-- Hangatkan service sebelum demo.
+- **UptimeRobot (sudah dikonfigurasi):** monitor HTTP gratis ke `https://warcoffe-13.onrender.com/api/v1/health` interval 5 menit agar service tetap hangat 24/7 dalam kuota 750 jam/bulan Render Free.
+- Tanpa UptimeRobot, request AI pertama dari Vercel bisa timeout (proxy menunggu 12–15 detik).
 
 ### 10.4 Oracle Cloud Always Free
 
@@ -663,14 +669,14 @@ Keunggulan: selalu aktif dan RAM besar. Kekurangan: setup, patching, dan monitor
 
 ### 10.6 Menghubungkan ke Vercel
 
-Setelah service online:
+Deployment produksi saat ini sudah terhubung:
 
 ```text
-AI_SERVICE_URL=https://domain-service-ai
-NEXT_PUBLIC_AI_SERVICE_URL=https://domain-service-ai
+AI_SERVICE_URL=https://warcoffe-13.onrender.com
+NEXT_PUBLIC_AI_SERVICE_URL=https://warcoffe-13.onrender.com
 ```
 
-Redeploy Vercel. Route proxy Next.js memakai timeout 12–15 detik; jika perlu, tambahkan `export const maxDuration = 30` pada route AI di Next.js dan pastikan batas Max Duration Vercel lebih besar.
+Untuk host lain, ganti `https://domain-service-ai` sesuai URL service, lalu redeploy Vercel. Route proxy Next.js memakai timeout 12–15 detik; jika perlu, tambahkan `export const maxDuration = 30` pada route AI di Next.js dan pastikan batas Max Duration Vercel lebih besar.
 
 ### 10.7 Checklist production service AI
 
@@ -678,7 +684,7 @@ Redeploy Vercel. Route proxy Next.js memakai timeout 12–15 detik; jika perlu, 
 - [ ] Folder `models/` ikut ter-deploy.
 - [ ] `GEMINI_API_KEY` hanya ada di secret host.
 - [ ] `ALLOWED_ORIGINS` diisi domain Vercel jika dipanggil langsung dari browser.
-- [ ] Service tidak tidur saat demo (atau sudah dihangatkan).
+- [ ] Service tidak tidur saat demo (atau dipakai monitor UptimeRobot ke `/api/v1/health` interval 5 menit).
 - [ ] Endpoint tidak diekspos tanpa proteksi jika dipakai untuk production.
 - [ ] Log tidak memuat API key atau payload sensitif.
 
@@ -726,4 +732,4 @@ Redeploy Vercel. Route proxy Next.js memakai timeout 12–15 detik; jika perlu, 
 
 ---
 
-*Terakhir diperbarui: 26 November 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*

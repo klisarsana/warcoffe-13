@@ -37,7 +37,7 @@ Dokumen ini menjelaskan **apa, mengapa, dan bagaimana** Warcoffe 13 Management S
 | **Team ID** | A26-CS187 |
 | **Learning path** | Full-Stack, Gen AI, Data Science |
 | **Bentuk** | Aplikasi web responsif (desktop & ponsel) |
-| **Status** | Prototype capstone yang siap dijalankan dan di-deploy |
+| **Status** | Prototype capstone yang sudah di-deploy (Vercel + Render + UptimeRobot) |
 
 ---
 
@@ -478,7 +478,7 @@ Detail teknis dan kontrak API ada di [Integrasi AI](INTEGRASI_AI.md) dan [Learni
 5. **AI bisa salah.** Draft dan jawaban chat harus diperiksa.
 6. **Riwayat chat tidak persisten di database.** Hanya `sessionStorage` (maksimal 100 pesan).
 7. **Belum ada integrasi kanal eksternal.** Tidak ada WhatsApp/Telegram.
-8. **URL deployment publik tersedia:** Website `https://warcoffe-13.vercel.app/`, AI Service `https://warcoffe-13.onrender.com/`. Aplikasi sudah online dan dapat diakses.
+8. **URL deployment publik tersedia:** Website `https://warcoffe-13.vercel.app/` (Vercel), AI Service `https://warcoffe-13.onrender.com/` (Render). Aplikasi sudah online dan dapat diakses; service AI dijaga tetap hangat dengan monitor UptimeRobot ke `/api/v1/health` setiap 5 menit.
 
 ### Asumsi data
 
@@ -505,10 +505,10 @@ Detail teknis dan kontrak API ada di [Integrasi AI](INTEGRASI_AI.md) dan [Learni
 - Audit log append-only.
 - 7 rangkaian uji kalkulasi, 193 test Python, typecheck lulus.
 - Data dummy 3 bulan + ringkasan pembanding.
+- Deployment publik live: website Vercel `https://warcoffe-13.vercel.app/`, AI service Render `https://warcoffe-13.onrender.com/`, keep-alive UptimeRobot ke `/api/v1/health` setiap 5 menit.
 
 ### Yang belum / perlu dilanjutkan
 
-- Deployment publik (URL belum tersedia di repo).
 - RAG + vector database.
 - Klasifikasi intent 4 kelas.
 - Model sentimen ulasan.
@@ -534,4 +534,4 @@ Status checklist lengkap per learning path ada di [Learning Paths](LEARNING-PATH
 
 ---
 
-*Terakhir diperbarui: 14 Desember 2026.*
+*Terakhir diperbarui: 15 Desember 2026.*
